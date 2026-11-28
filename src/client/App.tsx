@@ -61,8 +61,15 @@ export interface Apartment {
   coordinates?: { lat: number; lng: number } | null;
   architecturalNotes?: Record<string, string> | string;
   translations?: Record<string, {
+    building?: string;
     address?: string;
     orientation?: string;
+    frontageRoad?: string;
+    furnishing?: string;
+    cleaningService?: string;
+    managementFee?: string;
+    parking?: string;
+    poolInfo?: string;
     electricityRate?: string;
     waterRate?: string;
     petPolicy?: string;
@@ -1744,7 +1751,67 @@ export const App: React.FC = () => {
       "Hướng Tây / Hoàng hôn sông Hàn": tx("Hướng Tây / Hoàng hôn sông Hàn", "West / Han River Sunset View", "朝西 / 韩江日落景观", "Запад / Закат над рекой Хан", "서향 / 한강 선셋 뷰", "西向き / ハン川サンセット眺望"),
       "Đông Nam / Đón gió biển": tx("Đông Nam / Đón gió biển", "Southeast / Coastal Sea Breeze", "东南向 / 迎美溪海风", "Юго-Восток / Морской бриз", "남동향 / 시원한 해풍", "南東向き / 心地よい海風"),
       "Đông Nam / Sân vườn nhiệt đới & Hồ bơi riêng": tx("Đông Nam / Sân vườn nhiệt đới & Hồ bơi riêng", "Southeast / Tropical Garden & Private Pool", "东南向 / 热带花园与私家泳池", "Юго-Восток / Тропический сад и личный бассейн", "남동향 / 트로피컬 정원 & 개인 풀", "南東向き / トロピカル庭園＆専用プール"),
-      "Đông Nam": tx("Đông Nam", "Southeast", "东南向", "Юго-Восток", "남동향", "南東向き")
+      "Đông Nam": tx("Đông Nam", "Southeast", "东南向", "Юго-Восток", "남동향", "南東向き"),
+
+      // Studio Category Presets — Furnishing, Cleaning, Parking, Frontage Road, Pool, Management, Rates & Tags
+      "Full nội thất + Máy giặt riêng": tx("Full nội thất + Máy giặt riêng", "Fully Furnished + Private Washer", "全套家具家电 + 独立洗衣机", "Полная мебель + своя стиральная машина", "풀옵션 가구 + 개별 세탁기 완비", "家具家電付き＋専用洗濯機"),
+      "Full nội thất cao cấp": tx("Full nội thất cao cấp", "Luxury Fully Furnished", "全套高端精装家具", "Полная комплектация премиум-класса", "고급 풀옵션 인테리어 완비", "高級家具・家電フル完備"),
+      "Full nội thất gia đình": tx("Full nội thất gia đình", "Full Family Furnishing", "全套家庭生活家具家电", "Полная семейная меблировка", "패밀리 풀옵션 가구 완비", "ファミリー向け家具家電完備"),
+      "Full nội thất nghỉ dưỡng": tx("Full nội thất nghỉ dưỡng", "Resort-Grade Full Furnishing", "度假级全套精装家具", "Курортная меблировка под ключ", "리조트급 풀옵션 가구 완비", "リゾート仕様フル家具完備"),
+      "Nội thất gỗ tự nhiên cao cấp": tx("Nội thất gỗ tự nhiên cao cấp", "Premium Solid Wood Interiors", "高端实木定制家具", "Премиум мебель из натурального дерева", "고급 원목 인테리어 가구", "高級天然木インテリア家具"),
+      "Nội thất tiêu chuẩn": tx("Nội thất tiêu chuẩn", "Standard Furnished", "标准全套家具", "Стандартная меблировка", "스탠다드 풀옵션", "標準家具・家電付き"),
+      "Nội thất cơ bản": tx("Nội thất cơ bản", "Basic Essential Furnishing", "基础家具家电配备", "Базовая меблировка", "기본 옵션 구비", "基本設備・家具付き"),
+      "Studio khép kín đầy đủ": tx("Studio khép kín đầy đủ", "Self-Contained Equipped Studio", "独立卫厨全配单间公寓", "Полностью оборудованная студия", "독립형 풀옵션 스튜디오", "設備完備の独立スタジオ"),
+      "1PN tách bếp riêng": tx("1PN tách bếp riêng", "1BR with Separate Kitchen", "一室一厅独立厨房", "1 спальня + отдельная кухня", "분리형 주방 1베드룸", "独立キッチン付き1LDK"),
+      "Phù hợp ở kết hợp VP": tx("Phù hợp ở kết hợp VP", "Live-Work & Office Ready", "宜居宜商（可作办公室）", "Подходит для жизни и офиса", "주거 및 오피스 겸용 가능", "住居兼オフィス利用可"),
+      "Nhà trống": tx("Nhà trống", "Unfurnished Shell", "空房交付（无家具）", "Без мебели", "무옵션 (공실 상태)", "家具なし（スケルトン）"),
+      "Duplex thông tầng kính tràn": tx("Duplex thông tầng kính tràn", "Double-Height Glass Duplex", "挑高全景落地窗复式", "Двухуровневый дуплекс с панорамным остеклением", "복층 통창 파노라마 듀플렉스", "吹き抜けパノラマガラス・メゾネット"),
+      "Penthouse sân vườn riêng": tx("Penthouse sân vườn riêng", "Penthouse with Private Sky Garden", "带私人空中花园顶层豪宅", "Пентхаус с собственным садом", "전용 스카이 가든 펜트하우스", "専用スカイガーデン付きペントハウス"),
+      "Sảnh thang máy riêng": tx("Sảnh thang máy riêng", "Private Elevator Lobby", "私家独立电梯厅", "Личный лифтовой холл", "전용 프라이빗 엘리베이터 홀", "専用エレベーターホール"),
+      "Tự túc": tx("Tự túc", "Self-Managed Cleaning", "租客自主保洁", "Самостоятельная уборка", "개별 자율 청소", "セルフ清掃"),
+      "Miễn phí 1 lần/tuần": tx("Miễn phí 1 lần/tuần", "Free Weekly Cleaning (1x/wk)", "每周免费保洁 1 次", "Бесплатная уборка 1 раз в неделю", "주 1회 무료 청소 포함", "週1回無料清掃サービス付き"),
+      "Miễn phí 2 lần/tuần": tx("Miễn phí 2 lần/tuần", "Free Cleaning 2x/Week", "每周免费保洁 2 次", "Бесплатная уборка 2 раза в неделю", "주 2회 무료 청소 포함", "週2回無料清掃サービス付き"),
+      "Tầng 1 xe máy miễn phí": tx("Tầng 1 xe máy miễn phí", "Free Ground-Floor Motorbike Parking", "一楼免费停放摩托车", "Бесплатная парковка байков на 1 этаже", "1층 오토바이 무료 주차", "1階バイク無料駐輪場"),
+      "Đỗ ô tô trước nhà": tx("Đỗ ô tô trước nhà", "Front-Door Street Car Parking", "门前可直接停放汽车", "Парковка авто перед домом", "집 앞 차량 주차 가능", "建物前に車駐車可"),
+      "Đỗ ô tô trước cửa": tx("Đỗ ô tô trước cửa", "Front-Door Car Parking", "门前可停放汽车", "Парковка авто у входа", "현관 앞 차량 주차 가능", "玄関前に車駐車可"),
+      "Hầm ô tô & xe máy": tx("Hầm ô tô & xe máy", "Basement Car & Motorbike Parking", "地下汽车与摩托车停车场", "Подземный паркинг для авто и байков", "지하 차량 및 오토바이 주차장", "地下車・バイク駐車場完備"),
+      "Hầm xe máy": tx("Hầm xe máy", "Basement Motorbike Parking", "地下摩托车停车场", "Подземная парковка для байков", "지하 오토바이 전용 주차장", "地下バイク駐輪場"),
+      "Đỗ ô tô nội khu": tx("Đỗ ô tô nội khu", "Internal Compound Car Parking", "社区内部汽车停车位", "Парковка авто на территории ЖК", "단지 내 지상 차량 주차", "敷地内駐車場あり"),
+      "Sân đỗ ô tô trong nhà": tx("Sân đỗ ô tô trong nhà", "Gated Indoor Car Courtyard", "院内私家汽车停车位", "Закрытый двор с парковкой для авто", "실내 전용 마당 차량 주차", "敷地内専用ガレージ・駐車庭"),
+      "Sân để xe rộng": tx("Sân để xe rộng", "Spacious Private Parking Yard", "宽敞私家停车院", "Просторная собственная парковка", "넓은 전용 주차 마당", "広々とした専用駐車スペース"),
+      "Gara riêng 2 ô tô": tx("Gara riêng 2 ô tô", "Private 2-Car Garage", "私家双车位独立车库", "Личный гараж на 2 автомобиля", "차량 2대 전용 개인 차고", "専用2台分ガレージ"),
+      "Compound bảo vệ 24/7": tx("Compound bảo vệ 24/7", "24/7 Gated Security Compound", "24/7 封闭式安保别墅区", "Закрытый комплекс с охраной 24/7", "24시간 보안 게이티드 컴파운드", "24時間警備ゲーテッドコミュニティ"),
+      "Đường 7.5m–10.5m đỗ xe": tx("Đường 7.5m–10.5m đỗ xe", "7.5m–10.5m Wide Street Parking", "7.5–10.5米宽阔道路方便停车", "Широкая улица 7.5–10.5 м с парковкой", "폭 7.5~10.5m 넓은 도로 주차 용이", "幅7.5〜10.5m前面道路・駐車容易"),
+      "Đường 7.5m vỉa hè rộng": tx("Đường 7.5m vỉa hè rộng", "7.5m Wide Road + Sidewalk", "7.5米宽车道 + 宽敞人行道", "Дорога 7.5 м с широким тротуаром", "7.5m 넓은 차도 및 보도 완비", "幅7.5m道路＋広い歩道"),
+      "Đường 5.5m ô tô tránh": tx("Đường 5.5m ô tô tránh", "5.5m Two-Way Car Road", "5.5米双车会车道路", "Дорога 5.5 м (разъезд двух авто)", "5.5m 차량 교행 가능 도로", "幅5.5m車すれ違い可能道路"),
+      "Kiệt ô tô 4m": tx("Kiệt ô tô 4m", "4m Car-Accessible Lane", "4米宽可进汽车安静巷道", "Тихий переулок 4 м (заезд авто)", "4m 차량 진입 가능 조용한 골목", "幅4m車進入可能な路地"),
+      "Kiệt xe máy 3m": tx("Kiệt xe máy 3m", "Quiet 3m Residential Lane", "3米安静住宅巷道", "Тихий жилой переулок 3 м", "조용한 3m 주택가 골목", "静かな幅3m住宅路地"),
+      "Hồ bơi riêng muối khoáng": tx("Hồ bơi riêng muối khoáng", "Private Saltwater Pool", "私家矿物质盐水泳池", "Собственный бассейн с морской солью", "전용 해수 미네랄 수영장", "専用ミネラル塩水プール"),
+      "Hồ bơi riêng + Sân BBQ": tx("Hồ bơi riêng + Sân BBQ", "Private Pool + BBQ Patio", "私家泳池 + 户外 BBQ 庭院", "Личный бассейн + зона BBQ", "개인 수영장 + 야외 BBQ 가든", "専用プール＋BBQガーデン"),
+      "Bao vệ sinh hồ bơi tuần": tx("Bao vệ sinh hồ bơi tuần", "Weekly Pool Maintenance Included", "包含每周泳池维护清洁", "Чистка бассейна раз в неделю включена", "주간 수영장 관리·청소 포함", "週1回プール清掃・管理込み"),
+      "Biệt thự sân vườn": tx("Biệt thự sân vườn", "Tropical Garden Villa", "私家热带花园别墅", "Вилла с тропическим садом", "프라이빗 정원 빌라", "プライベートガーデン付きヴィラ"),
+      "Hồ bơi riêng trên cao": tx("Hồ bơi riêng trên cao", "Private Sky Pool", "高空私家泳池", "Личный бассейн на высоте", "프라이빗 스카이 풀", "プライベートスカイプール"),
+      "Terrace ngắm pháo hoa": tx("Terrace ngắm pháo hoa", "Fireworks-View Sky Terrace", "烟花江景露台", "Терраса с видом на салюты", "불꽃축제 조망 루프탑 테라스", "花火大会を望むスカイテラス"),
+      "Hồ bơi vô cực tòa nhà": tx("Hồ bơi vô cực tòa nhà", "Building Infinity Pool", "大楼无边际泳池", "Инфинити-бассейн комплекса", "단지 인피니티 풀 이용", "館内インフィニティプール"),
+      "Đã bao gồm": tx("Đã bao gồm", "Included in Rent", "已包含在租金内", "Включено в аренду", "임대료에 포함됨", "家賃に込み"),
+      "Đã bao gồm phí quản lý": tx("Đã bao gồm phí quản lý", "Management Fee Included", "已包含大楼物业管理费", "Обслуживание ЖК включено", "건물 관리비 포함", "管理費込み"),
+      "Chưa bao gồm": tx("Chưa bao gồm", "Paid Separately", "不含（另计）", "Оплачивается отдельно", "별도 부과", "別途精算"),
+      "Miễn phí năm đầu": tx("Miễn phí năm đầu", "Free First Year", "首年免物业费", "Первый год бесплатно", "첫 1년 무료", "初年度無料"),
+      "Kèm ô đỗ ô tô hầm": tx("Kèm ô đỗ ô tô hầm", "Includes Reserved Basement Car Slot", "含专属地下汽车车位", "Включает личное машиноместо", "지하 전용 주차 구획 포함", "地下専用車庫枠付き"),
+      "Giá nhà nước": tx("Giá nhà nước", "State Utility Rate", "国家标准水电价", "Государственный тариф", "국가 표준 요금", "公共標準料金"),
+      "Giá nhà nước / miễn phí": tx("Giá nhà nước / miễn phí", "State Rate / Included", "国家标准 / 免费包含", "Гос. тариф / Бесплатно", "국가 표준 / 무료 포함", "公共料金 / 無料"),
+      "Theo hóa đơn EVN": tx("Theo hóa đơn EVN", "Official EVN Bill Rate", "按国家电网账单计费", "По квитанции EVN", "국가 EVN 고지서 실비", "国営EVN請求書通り"),
+      "Công tơ điện EVN riêng": tx("Công tơ điện EVN riêng", "Private EVN Meter", "独立国家电网电表", "Отдельный счетчик EVN", "개별 EVN 계량기", "個別EVNメーター"),
+      "Điện 3 pha EVN nhà nước": tx("Điện 3 pha EVN nhà nước", "3-Phase State EVN Power", "国家电网三相电", "3-фазное электричество EVN", "국가 표준 3상 전력", "国営EVN三相電力"),
+      "3,800đ/kWh": tx("3,800đ/kWh", "3,800 VND/kWh", "3,800 越南盾/度", "3,800 донгов/кВт·ч", "3,800 VND/kWh", "3,800 VND/kWh"),
+      "4,000đ/kWh": tx("4,000đ/kWh", "4,000 VND/kWh", "4,000 越南盾/度", "4,000 донгов/кВт·ч", "4,000 VND/kWh", "4,000 VND/kWh"),
+      "4,200/kWh": tx("4,200/kWh", "4,200 VND/kWh", "4,200 越南盾/度", "4,200 донгов/кВт·ч", "4,200 VND/kWh", "4,200 VND/kWh"),
+      "4,500/kWh": tx("4,500/kWh", "4,500 VND/kWh", "4,500 越南盾/度", "4,500 донгов/кВт·ч", "4,500 VND/kWh", "4,500 VND/kWh"),
+      "Thương lượng (Cho phép thú cưng nhỏ)": tx("Thương lượng (Cho phép thú cưng nhỏ)", "Negotiable (Small pets allowed)", "可协商（允许小型宠物）", "По согласованию (мелкие питомцы)", "협의 가능 (소형 반려동물 허용)", "応相談（小型ペット可）"),
+      "Thương lượng (Hỏi chuyên viên)": tx("Thương lượng (Hỏi chuyên viên)", "Case-by-Case (Ask Advisor)", "视情况协商（请咨询顾问）", "По согласованию (уточняйте)", "케이스별 협의 가능", "個別相談可"),
+      "Không thú cưng": tx("Không thú cưng", "No Pets Allowed", "不可养宠物", "Без животных", "반려동물 불가", "ペット不可"),
+      "ok": tx("Cho phép thú cưng", "Pets Welcome", "允许饲养宠物", "Можно с питомцами", "반려동물 동반 가능", "ペット飼育可"),
+      "Giờ giấc tự do": tx("Giờ giấc tự do", "24/7 Flexible Access", "24小时出入自由", "Свободный вход 24/7", "24시간 출입 자유", "24時間出入り自由")
     };
     const translated = dict[val]
       ? dict[val]
@@ -1836,18 +1903,32 @@ export const App: React.FC = () => {
     return map[raw] || raw;
   };
 
-  const getAptField = (
-    apt: Apartment | null | undefined,
-    field: "address" | "orientation" | "electricityRate" | "waterRate" | "petPolicy" | "remoteWorkSetup"
-  ): string => {
+  type AptTranslatableField =
+    | "building"
+    | "address"
+    | "orientation"
+    | "frontageRoad"
+    | "furnishing"
+    | "cleaningService"
+    | "managementFee"
+    | "parking"
+    | "poolInfo"
+    | "electricityRate"
+    | "waterRate"
+    | "petPolicy"
+    | "remoteWorkSetup";
+
+  const getAptField = (apt: Apartment | null | undefined, field: AptTranslatableField): string => {
     if (!apt) return "";
-    const raw = apt[field] || "";
+    const raw = String(apt[field] || "").trim();
     if (!raw || lang === "vi") return raw;
+    const dictHit = trField(raw);
+    if (dictHit && dictHit !== raw) return dictHit;
     const trVal = apt.translations?.[lang]?.[field];
-    if (field === "address") {
+    if (field === "address" || field === "building") {
       return localizeAddressForTourist(trVal && trVal !== raw ? trVal : raw);
     }
-    return trVal || trField(raw);
+    return (trVal && trVal !== raw ? trVal : "") || dictHit;
   };
 
   const getAptTags = (apt: Apartment | null | undefined): string[] => {
@@ -1855,8 +1936,14 @@ export const App: React.FC = () => {
     const raw = apt.tags || [];
     if (lang === "vi") return raw;
     const translated = apt.translations?.[lang]?.tags;
-    if (Array.isArray(translated) && translated.length === raw.length) return translated;
-    return raw.map((t) => trTag(t));
+    return raw.map((rawTag, idx) => {
+      const fromFieldDict = trField(rawTag);
+      if (fromFieldDict && fromFieldDict !== rawTag) return fromFieldDict;
+      const fromTagDict = trTag(rawTag);
+      if (fromTagDict && fromTagDict !== rawTag) return fromTagDict;
+      const cached = Array.isArray(translated) ? translated[idx] : undefined;
+      return cached || fromTagDict;
+    });
   };
 
   const getLocalized = (field: Record<string, string> | string | undefined): string => {
@@ -2954,7 +3041,7 @@ export const App: React.FC = () => {
 
           <div className="apt-modern-card__body" onClick={() => openApartmentDetailModal(apt)}>
             <div className="apt-modern-card__loc">
-              {trArea(apt.areaName)} · {apt.building}
+              {trArea(apt.areaName)}{apt.building ? ` · ${getAptField(apt, "building")}` : ""}
             </div>
             <h3 className="apt-modern-card__title">
               <a
@@ -2974,7 +3061,7 @@ export const App: React.FC = () => {
             {apt.address && !/^https?:\/\//i.test(apt.address.trim()) && (
               <div style={{ fontSize: "0.76rem", color: "var(--text-muted)", marginBottom: "0.35rem", display: "flex", alignItems: "center", gap: "5px" }}>
                 <span style={{ color: "var(--accent-bronze-dark)", display: "inline-flex", flexShrink: 0 }}><IconMapPin size={13} /></span>
-                <span>{apt.address}</span>
+                <span>{getAptField(apt, "address")}</span>
               </div>
             )}
             <p className="apt-modern-card__desc">{notes}</p>
@@ -4798,7 +4885,7 @@ export const App: React.FC = () => {
                     <span>← {tx("Tất cả căn hộ", "All Apartments", "所有公寓", "Все квартиры", "전체 아파트", "すべての物件")}</span>
                   </button>
                   <span style={{ fontSize: "0.82rem", color: "var(--text-muted)", fontWeight: 600 }}>
-                    {trArea(currentDetailApt.areaName)} · <strong style={{ color: "var(--text-primary)" }}>{currentDetailApt.building}</strong>
+                    {trArea(currentDetailApt.areaName)}{currentDetailApt.building ? <> · <strong style={{ color: "var(--text-primary)" }}>{getAptField(currentDetailApt, "building")}</strong></> : null}
                   </span>
                 </div>
 
@@ -5083,22 +5170,22 @@ export const App: React.FC = () => {
                     <span>{trPropType(currentDetailApt.propertyType)}</span>
                   </span>
                   {currentDetailApt.frontageRoad && (
-                    <span className="apt-compact-info-pill">{trField(currentDetailApt.frontageRoad)}</span>
+                    <span className="apt-compact-info-pill">{getAptField(currentDetailApt, "frontageRoad")}</span>
                   )}
                   {currentDetailApt.poolInfo && (
-                    <span className="apt-compact-info-pill">{trField(currentDetailApt.poolInfo)}</span>
+                    <span className="apt-compact-info-pill">{getAptField(currentDetailApt, "poolInfo")}</span>
                   )}
                   {currentDetailApt.furnishing && (
-                    <span className="apt-compact-info-pill">{trField(currentDetailApt.furnishing)}</span>
+                    <span className="apt-compact-info-pill">{getAptField(currentDetailApt, "furnishing")}</span>
                   )}
                   {currentDetailApt.cleaningService && (
-                    <span className="apt-compact-info-pill">{trField(currentDetailApt.cleaningService)}</span>
+                    <span className="apt-compact-info-pill">{getAptField(currentDetailApt, "cleaningService")}</span>
                   )}
                   {currentDetailApt.managementFee && (
-                    <span className="apt-compact-info-pill">{tx("Phí QL:", "Mgmt:", "物业费:", "УК:", "관리비:", "管理費:")} {trField(currentDetailApt.managementFee)}</span>
+                    <span className="apt-compact-info-pill">{tx("Phí QL:", "Mgmt:", "物业费:", "УК:", "관리비:", "管理費:")} {getAptField(currentDetailApt, "managementFee")}</span>
                   )}
                   {currentDetailApt.parking && (
-                    <span className="apt-compact-info-pill">{trField(currentDetailApt.parking)}</span>
+                    <span className="apt-compact-info-pill">{getAptField(currentDetailApt, "parking")}</span>
                   )}
                   {currentDetailApt.electricityRate && <span className="apt-compact-info-pill">
                     {getAptField(currentDetailApt, "electricityRate")}
@@ -7041,7 +7128,7 @@ export const App: React.FC = () => {
                   </div>
 
                   <div style={{ fontSize: "0.74rem", fontWeight: 700, color: "var(--accent-bronze-dark)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "0.28rem" }}>
-                    {trArea(expandDialogApt.areaName)} · {expandDialogApt.building}
+                    {trArea(expandDialogApt.areaName)}{expandDialogApt.building ? ` · ${getAptField(expandDialogApt, "building")}` : ""}
                   </div>
                   <h3 style={{ fontFamily: "var(--font-serif)", fontSize: "1.45rem", lineHeight: 1.25, marginBottom: "0.55rem" }}>
                     {getLocalized(expandDialogApt.title)}

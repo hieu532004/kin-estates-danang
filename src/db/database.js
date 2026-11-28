@@ -1116,7 +1116,22 @@ async function updateApartment(identifier, rawUpdates, { expectedUpdatedAt } = {
   const updates = await enrichPayloadMapLink(rawUpdates);
   const conditional = expectedUpdatedAt !== undefined;
   const expected = apartmentRevision(expectedUpdatedAt);
-  const textKeys = ["title", "architecturalNotes", "address", "orientation", "electricityRate", "waterRate", "petPolicy", "remoteWorkSetup", "tags"];
+  const scalarTextKeys = translationService.SCALAR_TRANSLATABLE_FIELDS || [
+    "building",
+    "address",
+    "orientation",
+    "frontageRoad",
+    "furnishing",
+    "cleaningService",
+    "managementFee",
+    "parking",
+    "poolInfo",
+    "electricityRate",
+    "waterRate",
+    "petPolicy",
+    "remoteWorkSetup"
+  ];
+  const textKeys = ["title", "architecturalNotes", ...scalarTextKeys, "tags"];
   const shouldRetranslate = textKeys.some((k) => updates[k] !== undefined);
 
   const prepareMergedPatch = async (target) => {
@@ -1129,7 +1144,7 @@ async function updateApartment(identifier, rawUpdates, { expectedUpdatedAt } = {
         if (updates.title !== undefined || updates.architecturalNotes !== undefined) {
           delete copy.__done;
         }
-        for (const k of ["address", "orientation", "electricityRate", "waterRate", "petPolicy", "remoteWorkSetup", "tags"]) {
+        for (const k of [...scalarTextKeys, "tags"]) {
           if (updates[k] !== undefined) delete copy[k];
         }
         clearedTranslations[lang] = copy;
