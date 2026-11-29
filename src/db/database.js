@@ -96,6 +96,7 @@ const ApartmentSchema = new mongoose.Schema(
     managementFee: { type: String, default: "" },
     parking: { type: String, default: "" },
     poolInfo: { type: String, default: "" },
+    nearbyLandmarks: { type: [String], default: [] },
     landlordName: { type: String, default: "" },
     landlordPhone: { type: String, default: "" },
     adminNote: { type: String, default: "" },
@@ -684,30 +685,283 @@ function parsePriceInput(priceInput, priceVndInput) {
   return { priceUsd, priceVnd };
 }
 
-function normalizeAreaName(input = "") {
+const CORE_DANANG_DISTRICTS = [
+  "Ngũ Hành Sơn",
+  "Sơn Trà",
+  "Hải Châu",
+  "Thanh Khê",
+  "Liên Chiểu",
+  "Hòa Xuân"
+];
+
+const VALID_LANDMARK_SLUGS = new Set([
+  "my-khe-beach",
+  "an-thuong",
+  "han-river",
+  "son-tra-peninsula",
+  "city-center-airport",
+  "nam-viet-a-fpt",
+  "da-nang-bay"
+]);
+
+function foldAscii(val = "") {
+  return String(val || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/gi, "d")
+    .toLowerCase()
+    .trim();
+}
+
+/**
+ * Consolidates any neighborhood, ward, street, or legacy label into one of the 6 Core Da Nang Districts:
+ * Ngũ Hành Sơn · Sơn Trà · Hải Châu · Thanh Khê · Liên Chiểu · Hòa Xuân
+ */
+function normalizeAreaName(input = "", contextText = "") {
   const raw = String(input || "").trim();
-  if (!raw) return "An Thuong";
-  const folded = raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
-  if (folded.includes("hoa xuan")) return "Hòa Xuân";
-  if (folded.includes("cam le")) return "Cẩm Lệ";
-  if (folded.includes("nam viet a")) return "Nam Việt Á";
-  if (folded.includes("fpt") || folded.includes("hoa hai")) return "FPT City / Hòa Hải";
-  if (folded.includes("hoa khanh")) return "Hòa Khánh";
-  if (folded.includes("lien chieu")) return "Liên Chiểu";
-  if (folded.includes("thanh khe")) return "Thanh Khê";
-  if (folded.includes("hoa vang")) return "Hòa Vang";
-  if (folded.includes("ngu hanh son")) return "Ngũ Hành Sơn";
-  if (folded.includes("phuoc my")) return "Phước Mỹ";
-  if (folded.includes("khue my")) return "Khuê Mỹ";
-  if (folded.includes("tho quang")) return "Thọ Quang";
-  if (folded.includes("thuan phuoc")) return "Thuận Phước";
-  if (folded.includes("my an")) return "Mỹ An";
-  if (folded.includes("hai chau")) return "Hải Châu";
-  if (folded.includes("an thuong")) return "An Thuong";
-  if (folded.includes("my khe") || folded.includes("beach") || folded.includes("bien") || folded.includes("vo nguyen giap")) return "My Khe Beachfront";
-  if (folded.includes("son tra") || folded.includes("hiyori") || folded.includes("monarchy")) return "Son Tra";
-  if (folded.includes("han") || folded.includes("filmore") || folded.includes("panoma")) return "Han Riverfront";
-  return raw;
+  const f = foldAscii(raw);
+  const ctx = foldAscii(`${raw} ${contextText || ""}`);
+
+  if (!f && !ctx) return "Ngũ Hành Sơn";
+
+  // 1. Hòa Xuân / Cẩm Lệ / Hòa Vang
+  if (f.includes("hoa xuan") || f.includes("cam le") || f.includes("hoa vang") || f.includes("dao vip")) {
+    return "Hòa Xuân";
+  }
+  // 2. Liên Chiểu / Hòa Khánh / Bàu Tràm
+  if (
+    f.includes("lien chieu") ||
+    f.includes("hoa khanh") ||
+    f.includes("bau tram") ||
+    f.includes("ori garden") ||
+    ctx.includes("do nhuan") ||
+    ctx.includes("tran nguyen dan") ||
+    ctx.includes("dong bai")
+  ) {
+    return "Liên Chiểu";
+  }
+  // 3. Thanh Khê
+  if (f.includes("thanh khe") || ctx.includes("dien bien phu")) {
+    return "Thanh Khê";
+  }
+  // 4. Explicit Ngũ Hành Sơn sub-areas
+  if (
+    f.includes("ngu hanh son") ||
+    f.includes("an thuong") ||
+    f.includes("my an") ||
+    f.includes("khue my") ||
+    f.includes("nam viet a") ||
+    f.includes("fpt") ||
+    f.includes("hoa hai")
+  ) {
+    return "Ngũ Hành Sơn";
+  }
+  // 5. Explicit Sơn Trà sub-areas
+  if (
+    f.includes("son tra") ||
+    f.includes("phuoc my") ||
+    f.includes("tho quang") ||
+    f.includes("man thai") ||
+    f.includes("an hai")
+  ) {
+    return "Sơn Trà";
+  }
+  // 6. Explicit Hải Châu sub-areas
+  if (f.includes("hai chau") || f.includes("thuan phuoc") || f.includes("hoa cuong")) {
+    return "Hải Châu";
+  }
+
+  // 7. Disambiguate legacy "My Khe Beachfront" / "Biển Mỹ Khê" using street context
+  if (f.includes("my khe") || f.includes("beach") || f.includes("bien") || f.includes("vo nguyen giap")) {
+    if (ctx.includes("an hai") || /\bmy\s*khe\s*\d/i.test(ctx) || ctx.includes("phuoc my") || ctx.includes("pham van dong")) {
+      return "Sơn Trà";
+    }
+    if (
+      ctx.includes("my da dong") ||
+      ctx.includes("chau thi vinh te") ||
+      ctx.includes("hoang ke viem") ||
+      /\ban\s*thuong\b/i.test(ctx) ||
+      ctx.includes("my an")
+    ) {
+      return "Ngũ Hành Sơn";
+    }
+    return "Sơn Trà";
+  }
+
+  // 8. Disambiguate legacy "Han Riverfront" / "Ven sông Hàn" using building/street context
+  if (f.includes("han") || f.includes("song han") || f.includes("filmore") || f.includes("panoma")) {
+    if (ctx.includes("panoma") || ctx.includes("tran thi ly") || ctx.includes("ngu hanh son")) {
+      return "Ngũ Hành Sơn";
+    }
+    if (
+      ctx.includes("hiyori") ||
+      ctx.includes("monarchy") ||
+      ctx.includes("azura") ||
+      ctx.includes("sun ponte") ||
+      ctx.includes("tran hung dao") ||
+      ctx.includes("son tra")
+    ) {
+      return "Sơn Trà";
+    }
+    return "Hải Châu";
+  }
+
+  if (CORE_DANANG_DISTRICTS.includes(raw)) return raw;
+  return "Ngũ Hành Sơn";
+}
+
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function normalizeNearbyLandmarksInput(raw) {
+  const arr = Array.isArray(raw)
+    ? raw
+    : typeof raw === "string" && raw.trim()
+    ? raw.split(/[,;|]+/)
+    : [];
+  const out = [];
+  for (const item of arr) {
+    const f = foldAscii(item);
+    if (!f) continue;
+    let slug = "";
+    if (VALID_LANDMARK_SLUGS.has(f)) slug = f;
+    else if (f.includes("my khe")) slug = "my-khe-beach";
+    else if (f.includes("an thuong")) slug = "an-thuong";
+    else if (f.includes("song han") || f.includes("han river") || f.includes("cau rong") || f.includes("dragon")) slug = "han-river";
+    else if (f.includes("pham van dong") || f.includes("ban dao") || f.includes("son tra")) slug = "son-tra-peninsula";
+    else if (f.includes("san bay") || f.includes("airport") || f.includes("cho han") || f.includes("trung tam")) slug = "city-center-airport";
+    else if (f.includes("nam viet a") || f.includes("fpt") || f.includes("hoa xuan")) slug = "nam-viet-a-fpt";
+    else if (f.includes("hoa khanh") || f.includes("vinh") || f.includes("xuan thieu")) slug = "da-nang-bay";
+    if (slug && !out.includes(slug)) out.push(slug);
+  }
+  return out.slice(0, 3);
+}
+
+function inferNearbyLandmarks(apt = {}) {
+  const explicit = normalizeNearbyLandmarksInput(apt.nearbyLandmarks);
+  if (explicit.length > 0) return explicit;
+
+  const titleVi = typeof apt.title === "string" ? apt.title : apt.title?.vi || "";
+  const hay = foldAscii(`${apt.areaName || ""} ${apt.district || ""} ${apt.building || ""} ${apt.address || ""} ${titleVi} ${(apt.tags || []).join(" ")}`);
+  const lat = Number(apt.coordinates?.lat);
+  const lng = Number(apt.coordinates?.lng);
+  const hasCoords = Number.isFinite(lat) && Number.isFinite(lng) && lat >= 15.96 && lat <= 16.22;
+
+  const found = [];
+  const add = (s) => {
+    if (!found.includes(s)) found.push(s);
+  };
+
+  // Check An Thuong Quarter (use word boundary so "san thuong" rooftop never matches "an thuong"!)
+  if (
+    /\ban\s*thuong\b/i.test(hay) ||
+    hay.includes("chau thi vinh te") ||
+    hay.includes("hoang ke viem") ||
+    hay.includes("nguyen van thoai") ||
+    hay.includes("my da dong") ||
+    (hasCoords && haversineKm(lat, lng, 16.0493, 108.2466) <= 0.95)
+  ) {
+    add("an-thuong");
+  }
+
+  // Check My Khe Beach
+  if (
+    hay.includes("my khe") ||
+    hay.includes("vo nguyen giap") ||
+    hay.includes("an hai dong") ||
+    hay.includes("my da dong") ||
+    (hasCoords && lat >= 16.038 && lat <= 16.074 && lng >= 108.239)
+  ) {
+    add("my-khe-beach");
+  }
+
+  // Check Han River & Dragon Bridge
+  if (
+    hay.includes("song han") ||
+    hay.includes("han river") ||
+    hay.includes("bach dang") ||
+    hay.includes("tran hung dao") ||
+    hay.includes("tran thi ly") ||
+    hay.includes("filmore") ||
+    hay.includes("panoma") ||
+    hay.includes("hiyori") ||
+    hay.includes("monarchy") ||
+    hay.includes("azura") ||
+    hay.includes("euro village") ||
+    (hasCoords && haversineKm(lat, lng, 16.0611, 108.2275) <= 1.25)
+  ) {
+    add("han-river");
+  }
+
+  // Check Pham Van Dong & Son Tra Peninsula
+  if (
+    hay.includes("pham van dong") ||
+    hay.includes("le van quy") ||
+    hay.includes("an don") ||
+    hay.includes("tho quang") ||
+    (hasCoords && lat >= 16.068 && lng >= 108.228)
+  ) {
+    add("son-tra-peninsula");
+  }
+
+  // Check Nam Viet A / FPT / Hoa Xuan Villa Zone
+  if (
+    hay.includes("nam viet a") ||
+    hay.includes("khue my") ||
+    hay.includes("fpt") ||
+    hay.includes("hoa hai") ||
+    hay.includes("dong hai") ||
+    hay.includes("hoa xuan") ||
+    hay.includes("nguyen lo trach") ||
+    hay.includes("vu trong phung") ||
+    (hasCoords && lat <= 16.036 && lng >= 108.215)
+  ) {
+    add("nam-viet-a-fpt");
+  }
+
+  // Check Hoa Khanh & Da Nang Bay
+  if (
+    hay.includes("hoa khanh") ||
+    hay.includes("lien chieu") ||
+    hay.includes("do nhuan") ||
+    hay.includes("tran nguyen dan") ||
+    hay.includes("dong bai") ||
+    (hasCoords && lng <= 108.185)
+  ) {
+    add("da-nang-bay");
+  }
+
+  // Check City Center / Han Market / Airport
+  if (
+    hay.includes("le duan") ||
+    hay.includes("hai phong") ||
+    hay.includes("dien bien phu") ||
+    hay.includes("bac dau") ||
+    hay.includes("da phuoc") ||
+    hay.includes("thanh khe") ||
+    (found.length === 0 && (hay.includes("hai chau") || (hasCoords && haversineKm(lat, lng, 16.065, 108.212) <= 2.2)))
+  ) {
+    add("city-center-airport");
+  }
+
+  if (found.length === 0) {
+    const area = normalizeAreaName(apt.areaName, hay);
+    if (area === "Sơn Trà") add("my-khe-beach");
+    else if (area === "Hải Châu") add("han-river");
+    else if (area === "Thanh Khê") add("city-center-airport");
+    else if (area === "Liên Chiểu") add("da-nang-bay");
+    else if (area === "Hòa Xuân") add("nam-viet-a-fpt");
+    else add("my-khe-beach");
+  }
+
+  return found.slice(0, 2);
 }
 
 function normalizeApartmentPayload(payload, { sparse = false } = {}) {
@@ -715,7 +969,10 @@ function normalizeApartmentPayload(payload, { sparse = false } = {}) {
   const fact = (value, fallback) => sparse ? value ?? null : value || fallback;
   const numberFact = (value, fallback) =>
     sparse ? (value == null ? null : Number(value)) : Number(value) || fallback;
-  const areaName = normalizeAreaName(payload.areaName || payload.area || "An Thuong");
+  const areaName = normalizeAreaName(
+    payload.areaName || payload.area || "Ngũ Hành Sơn",
+    `${payload.building || ""} ${payload.address || ""} ${payload.district || ""}`
+  );
 
   const titleText =
     typeof payload.title === "string"
@@ -849,6 +1106,13 @@ function normalizeApartmentPayload(payload, { sparse = false } = {}) {
     managementFee: String(payload.managementFee || "").trim(),
     parking: String(payload.parking || "").trim(),
     poolInfo: String(payload.poolInfo || "").trim(),
+    nearbyLandmarks: inferNearbyLandmarks({
+      ...payload,
+      areaName,
+      building,
+      address,
+      tags
+    }),
     minLeaseMonths: numberFact(payload.minLeaseMonths, 3),
     depositMonths: numberFact(payload.depositMonths, 1),
     electricityRate: fact(payload.electricityRate, "Giá nhà nước (EVN ~2,800đ/kWh)"),
@@ -992,6 +1256,15 @@ function normalizeApartmentUpdates(target, { _id, reservationHold, ...updates })
     updates.priceUsd = Math.round(updates.priceVnd / rate);
   }
 
+  if (updates.areaName !== undefined) {
+    updates.areaName = normalizeAreaName(
+      updates.areaName,
+      `${updates.building ?? target.building ?? ""} ${updates.address ?? target.address ?? ""}`
+    );
+  }
+  if (updates.nearbyLandmarks !== undefined) {
+    updates.nearbyLandmarks = normalizeNearbyLandmarksInput(updates.nearbyLandmarks);
+  }
   if (typeof updates.title === "string") {
     updates.title = {
       vi: updates.title,
@@ -1997,7 +2270,7 @@ function getBuildings() {
 }
 
 function getNeighborhoods() {
-  return store.neighborhoods || neighborhoods;
+  return neighborhoods;
 }
 
 const DEFAULT_ABOUT_CONTENT = {
@@ -2362,5 +2635,8 @@ module.exports = {
   getDbStatus,
   getLiveDbStatus,
   parsePriceInput,
-  normalizeAreaName
+  normalizeAreaName,
+  inferNearbyLandmarks,
+  normalizeNearbyLandmarksInput,
+  CORE_DANANG_DISTRICTS
 };

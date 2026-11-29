@@ -27,6 +27,7 @@ export interface Apartment {
   address?: string;
   areaName: string;
   district?: string;
+  nearbyLandmarks?: string[];
   priceUsd: number;
   priceVnd?: number;
   bedrooms: number | null;
@@ -1811,7 +1812,15 @@ export const App: React.FC = () => {
       "Thương lượng (Hỏi chuyên viên)": tx("Thương lượng (Hỏi chuyên viên)", "Case-by-Case (Ask Advisor)", "视情况协商（请咨询顾问）", "По согласованию (уточняйте)", "케이스별 협의 가능", "個別相談可"),
       "Không thú cưng": tx("Không thú cưng", "No Pets Allowed", "不可养宠物", "Без животных", "반려동물 불가", "ペット不可"),
       "ok": tx("Cho phép thú cưng", "Pets Welcome", "允许饲养宠物", "Можно с питомцами", "반려동물 동반 가능", "ペット飼育可"),
-      "Giờ giấc tự do": tx("Giờ giấc tự do", "24/7 Flexible Access", "24小时出入自由", "Свободный вход 24/7", "24시간 출입 자유", "24時間出入り自由")
+      "Giờ giấc tự do": tx("Giờ giấc tự do", "24/7 Flexible Access", "24小时出入自由", "Свободный вход 24/7", "24시간 출입 자유", "24時間出入り自由"),
+
+      // 6 Core Da Nang Districts — Subtitles & Highlights
+      "Biển Mỹ Khê, Phố Tây An Thượng & Khu biệt thự Nam Việt Á": tx("Biển Mỹ Khê, Phố Tây An Thượng & Khu biệt thự Nam Việt Á", "My Khe Beach, An Thuong Expat Quarter & Nam Viet A Villas", "美溪海滩、安上外国人街区与南越亚别墅区", "Пляж Ми Кхе, квартал Ан Тхыонг и виллы Нам Вьет А", "미케비치, 안트엉 여행자 거리 & 남비엣아 빌라 단지", "ミーケービーチ・アントゥオン街＆ナムベトアー"),
+      "Biển Mỹ Khê – Phạm Văn Đồng, Cầu Rồng & Bán đảo xanh": tx("Biển Mỹ Khê – Phạm Văn Đồng, Cầu Rồng & Bán đảo xanh", "My Khe – Pham Van Dong Beach, Dragon Bridge & Son Tra Peninsula", "美溪至范文同海滩、龙桥与山茶生态半岛", "Пляж Ми Кхе – Фам Ван Донг, Мост Дракона и полуостров Шонча", "미케~팜반동 해변, 용다리 & 선짜 반도", "ミーケー〜ファンバンドン海岸・ドラゴン橋＆ソンチャ半島"),
+      "Trung tâm hành chính, Phố đi bộ Bạch Đằng & Sân bay": tx("Trung tâm hành chính, Phố đi bộ Bạch Đằng & Sân bay", "Downtown Hub, Bach Dang Riverwalk & Da Nang Airport", "城市核心、白藤韩江步行街与国际机场", "Деловой центр, набережная Батьданг и аэропорт", "도심 중심가, 박당 한강 산책로 & 다낭 공항", "市中心部・バクダン遊歩道＆ダナン国際空港"),
+      "Sát sân bay, ga tàu & đường biển Nguyễn Tất Thành": tx("Sát sân bay, ga tàu & đường biển Nguyễn Tất Thành", "Next to Airport, Train Station & Da Nang Bay Promenade", "紧邻国际机场、火车站与岘港湾海滨大道", "Рядом с аэропортом, вокзалом и заливом Дананга", "다낭 공항 인접 및 응우옌떳탄 해안도로", "空港すぐ・ダナン湾プロムナード沿い"),
+      "Hòa Khánh, Vịnh Xuân Thiều & Không gian nhà phố rộng rãi": tx("Hòa Khánh, Vịnh Xuân Thiều & Không gian nhà phố rộng rãi", "Hoa Khanh, Xuan Thieu Red Beach & Spacious Family Homes", "和庆新城区、春韶海湾与宽敞独栋住宅", "Хоа Кхань, пляж Суан Тхиеу и просторные дома", "호아칸, 쑤언티에우 해변 & 넓은 단독주택", "ホアカン・スアンティエウ海岸＆広々とした一軒家"),
+      "Đảo VIP sinh thái ven sông, Cẩm Lệ & Nhà phố sân vườn": tx("Đảo VIP sinh thái ven sông, Cẩm Lệ & Nhà phố sân vườn", "Riverside Eco-Islands, Cam Le & Modern Garden Townhouses", "生态河畔别墅岛、锦丽与现代花园联排", "Эко-острова у реки, Кам Ле и дома с садом", "강변 친환경 빌라 지구, 깜레 & 정원 주택", "リバーサイドエコ地区・カムレー＆ガーデンハウス")
     };
     const translated = dict[val]
       ? dict[val]
@@ -2228,12 +2237,131 @@ export const App: React.FC = () => {
     return counts;
   }, [apartments]);
 
+  const [landmarkFilter, setLandmarkFilter] = useState<string>("all");
+
+  const LANDMARK_HOTSPOTS = React.useMemo(
+    () => [
+      {
+        slug: "my-khe-beach",
+        short: tx("🏖 Gần Biển Mỹ Khê", "🏖 Near My Khe Beach", "🏖 靠近美溪海滩", "🏖 У пляжа Ми Кхе", "🏖 미케비치 근처", "🏖 ミーケービーチ近く"),
+        lat: 16.0585,
+        lng: 108.2465
+      },
+      {
+        slug: "an-thuong",
+        short: tx("☕ Phố Tây An Thượng", "☕ An Thuong Quarter", "☕ 安上外国人街", "☕ Ан Тхыонг", "☕ 안트엉 거리", "☕ アントゥオン街"),
+        lat: 16.0493,
+        lng: 108.2466
+      },
+      {
+        slug: "han-river",
+        short: tx("🐉 Ven Sông Hàn & Cầu Rồng", "🐉 Han River & Dragon Bridge", "🐉 韩江与龙桥", "🐉 Река Хан и Мост Дракона", "🐉 한강 & 용다리", "🐉 ハン川＆ドラゴン橋"),
+        lat: 16.0611,
+        lng: 108.2275
+      },
+      {
+        slug: "son-tra-peninsula",
+        short: tx("🌊 Phạm Văn Đồng & Sơn Trà", "🌊 Pham Van Dong & Son Tra", "🌊 范文同与山茶", "🌊 Фам Ван Донг и Шонча", "🌊 팜반동 & 선짜", "🌊 ファンバンドン＆ソンチャ"),
+        lat: 16.0715,
+        lng: 108.2435
+      },
+      {
+        slug: "city-center-airport",
+        short: tx("✈️ Trung Tâm & Sân Bay", "✈️ Downtown & Airport", "✈️ 市中心与机场", "✈️ Центр и Аэропорт", "✈️ 도심 & 공항 근처", "✈️ 中心部＆空港近く"),
+        lat: 16.0635,
+        lng: 108.2145
+      },
+      {
+        slug: "nam-viet-a-fpt",
+        short: tx("🏡 Nam Việt Á & FPT City", "🏡 Nam Viet A & FPT City", "🏡 南越亚与FPT城", "🏡 Нам Вьет А и FPT", "🏡 남비엣아 & FPT", "🏡 ナムベトアー＆FPT"),
+        lat: 16.0295,
+        lng: 108.2425
+      },
+      {
+        slug: "da-nang-bay",
+        short: tx("🌅 Hòa Khánh & Vịnh ĐN", "🌅 Hoa Khanh & Bay", "🌅 和庆与岘港湾", "🌅 Хоа Кхань и Залив", "🌅 호아칸 & 다낭만", "🌅 ホアカン＆ダナン湾"),
+        lat: 16.0695,
+        lng: 108.1615
+      }
+    ],
+    [lang]
+  );
+
+  const getApartmentLandmarks = React.useCallback((apt: Apartment): string[] => {
+    if (Array.isArray(apt.nearbyLandmarks) && apt.nearbyLandmarks.length > 0) {
+      return apt.nearbyLandmarks;
+    }
+    const fold = (v: string) =>
+      String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
+    const tRaw = typeof apt.title === "string" ? apt.title : `${apt.title?.vi || ""} ${apt.title?.en || ""}`;
+    const hay = fold(`${apt.areaName || ""} ${apt.district || ""} ${apt.building || ""} ${apt.address || ""} ${tRaw}`);
+    const out: string[] = [];
+    const add = (s: string) => { if (!out.includes(s)) out.push(s); };
+    if (/\ban\s*thuong\b/i.test(hay) || hay.includes("chau thi vinh te") || hay.includes("hoang ke viem") || hay.includes("my da dong")) add("an-thuong");
+    if (hay.includes("my khe") || hay.includes("vo nguyen giap") || hay.includes("my da dong") || hay.includes("an hai dong")) add("my-khe-beach");
+    if (hay.includes("song han") || hay.includes("han river") || hay.includes("bach dang") || hay.includes("tran hung dao") || hay.includes("tran thi ly") || hay.includes("filmore") || hay.includes("panoma") || hay.includes("hiyori") || hay.includes("monarchy")) add("han-river");
+    if (hay.includes("pham van dong") || hay.includes("le van quy") || hay.includes("an don") || hay.includes("tho quang")) add("son-tra-peninsula");
+    if (hay.includes("nam viet a") || hay.includes("fpt") || hay.includes("hoa hai") || hay.includes("hoa xuan") || hay.includes("nguyen lo trach")) add("nam-viet-a-fpt");
+    if (hay.includes("hoa khanh") || hay.includes("lien chieu") || hay.includes("do nhuan") || hay.includes("tran nguyen dan")) add("da-nang-bay");
+    if (hay.includes("le duan") || hay.includes("hai phong") || hay.includes("dien bien phu") || hay.includes("bac dau") || hay.includes("thanh khe")) add("city-center-airport");
+    if (out.length === 0) add("my-khe-beach");
+    return out.slice(0, 2);
+  }, []);
+
+  const getProximityHintText = React.useCallback(
+    (apt: Apartment): string => {
+      const pt = getExactLocation(apt);
+      if (!pt) return "";
+      const toRad = (d: number) => (d * Math.PI) / 180;
+      const distKm = (la1: number, ln1: number, la2: number, ln2: number) => {
+        const dLat = toRad(la2 - la1);
+        const dLng = toRad(ln2 - ln1);
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(la1)) * Math.cos(toRad(la2)) * Math.sin(dLng / 2) ** 2;
+        return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      };
+      // Closest point along My Khe — Bac My An — Pham Van Dong beach shoreline
+      const clampedBeachLat = Math.max(16.038, Math.min(16.076, pt[0]));
+      const dBeach = distKm(pt[0], pt[1], clampedBeachLat, 108.2472);
+      if (dBeach <= 0.85) {
+        const walkMins = Math.max(2, Math.round((dBeach * 1.25) / 0.08));
+        return tx(`~${walkMins}p đi bộ ra biển`, `~${walkMins}m walk to beach`, `步行约${walkMins}分钟到海滩`, `~${walkMins} мин пешком до пляжа`, `해변 도보 약 ${walkMins}분`, `ビーチ徒歩約${walkMins}分`);
+      }
+      if (dBeach <= 2.6) {
+        const driveMins = Math.max(3, Math.round((dBeach * 1.3) / 0.42));
+        return tx(`~${driveMins}p ra biển Mỹ Khê`, `~${driveMins}m to My Khe Beach`, `距美溪海滩约${driveMins}分钟`, `~${driveMins} мин до пляжа Ми Кхе`, `미케비치 차량 약 ${driveMins}분`, `ミーケービーチ約${driveMins}分`);
+      }
+      const dDragon = distKm(pt[0], pt[1], 16.0611, 108.2275);
+      if (dDragon <= 2.8) {
+        const driveMins = Math.max(3, Math.round((dDragon * 1.3) / 0.42));
+        return tx(`~${driveMins}p tới Cầu Rồng`, `~${driveMins}m to Dragon Bridge`, `距龙桥约${driveMins}分钟`, `~${driveMins} мин до Моста Дракона`, `용다리 약 ${driveMins}분`, `ドラゴン橋まで約${driveMins}分`);
+      }
+      const dAirport = distKm(pt[0], pt[1], 16.0538, 108.2039);
+      const airMins = Math.max(5, Math.round((dAirport * 1.3) / 0.45));
+      return tx(`~${airMins}p tới Sân bay`, `~${airMins}m to Airport`, `距机场约${airMins}分钟`, `~${airMins} мин до аэропорта`, `다낭공항 약 ${airMins}분`, `空港まで約${airMins}分`);
+    },
+    [lang]
+  );
+
+  const landmarkCounts = React.useMemo(() => {
+    const counts: Record<string, number> = { all: apartments.length };
+    for (const spot of LANDMARK_HOTSPOTS) counts[spot.slug] = 0;
+    for (const a of apartments) {
+      for (const slug of getApartmentLandmarks(a)) {
+        counts[slug] = (counts[slug] || 0) + 1;
+      }
+    }
+    return counts;
+  }, [apartments, LANDMARK_HOTSPOTS, getApartmentLandmarks]);
+
   const homeCatalogueUnits = React.useMemo(() => {
     let base: Apartment[];
     if (homeChipFilter === "all") base = [...apartments];
     else if (homeChipFilter === "saved") base = apartments.filter((a) => savedCodes.includes(a.code));
     else if (["condo", "apartment", "house", "villa", "penthouse"].includes(homeChipFilter)) {
       base = apartments.filter((a) => (a.propertyType || "condo") === homeChipFilter);
+    } else if (homeChipFilter.startsWith("lm:")) {
+      const targetLm = homeChipFilter.slice(3);
+      base = apartments.filter((a) => getApartmentLandmarks(a).includes(targetLm));
     } else if (homeChipFilter === "1" || homeChipFilter === "2" || homeChipFilter === "3") {
       const br = Number(homeChipFilter);
       base = apartments.filter((a) => a.bedrooms != null && (br === 3 ? a.bedrooms >= 3 : a.bedrooms === br));
@@ -2243,7 +2371,7 @@ export const App: React.FC = () => {
       );
     }
     return [...base].sort(compareClientApartmentPriority);
-  }, [apartments, homeChipFilter, savedCodes]);
+  }, [apartments, homeChipFilter, savedCodes, getApartmentLandmarks]);
 
   const activeAreaLanding = React.useMemo(() => {
     const m = route.match(/^\/areas\/([a-z0-9-]+)\/?$/i);
@@ -2272,28 +2400,31 @@ export const App: React.FC = () => {
     const hay = foldVn(`${a.areaName || ""} ${a.district || ""} ${a.address || ""} ${a.building || ""} ${titleRaw}`);
 
     if (target === "han riverfront" || target === "ven song han") {
-      return hay.includes("han river") || hay.includes("song han") || hay.includes("bach dang") || hay.includes("tran hung dao") || hay.includes("filmore") || hay.includes("panoma");
+      return getApartmentLandmarks(a).includes("han-river") || hay.includes("han river") || hay.includes("song han") || hay.includes("bach dang") || hay.includes("tran hung dao") || hay.includes("filmore") || hay.includes("panoma");
     }
     if (target === "my khe beachfront" || target === "bien my khe") {
-      return hay.includes("my khe") || hay.includes("vo nguyen giap") || hay.includes("an thuong");
+      return getApartmentLandmarks(a).includes("my-khe-beach") || hay.includes("my khe") || hay.includes("vo nguyen giap") || hay.includes("an thuong");
+    }
+    if (target === "an thuong") {
+      return getApartmentLandmarks(a).includes("an-thuong") || hay.includes("an thuong") || hay.includes("chau thi vinh te") || hay.includes("my da dong");
     }
     if (target === "ngu hanh son") {
-      return hay.includes("ngu hanh son") || hay.includes("an thuong") || hay.includes("my an") || hay.includes("khue my") || hay.includes("nam viet a") || hay.includes("hoa hai") || hay.includes("fpt") || hay.includes("panoma");
+      return foldVn(a.areaName) === "ngu hanh son" || hay.includes("ngu hanh son") || hay.includes("an thuong") || hay.includes("my an") || hay.includes("khue my") || hay.includes("nam viet a") || hay.includes("hoa hai") || hay.includes("fpt") || hay.includes("panoma");
     }
     if (target === "son tra") {
-      return hay.includes("son tra") || hay.includes("phuoc my") || hay.includes("tho quang") || hay.includes("an hai") || hay.includes("hiyori") || hay.includes("monarchy");
+      return foldVn(a.areaName) === "son tra" || hay.includes("son tra") || hay.includes("phuoc my") || hay.includes("tho quang") || hay.includes("an hai") || hay.includes("hiyori") || hay.includes("monarchy");
     }
     if (target === "hai chau") {
-      return hay.includes("hai chau") || hay.includes("thuan phuoc") || hay.includes("bach dang") || hay.includes("le duan") || hay.includes("bac dau") || hay.includes("filmore");
+      return foldVn(a.areaName) === "hai chau" || hay.includes("hai chau") || hay.includes("thuan phuoc") || hay.includes("bach dang") || hay.includes("le duan") || hay.includes("bac dau") || hay.includes("filmore");
     }
-    if (target === "cam le") {
-      return hay.includes("cam le") || hay.includes("hoa xuan");
+    if (target === "hoa xuan" || target === "cam le") {
+      return foldVn(a.areaName) === "hoa xuan" || hay.includes("cam le") || hay.includes("hoa xuan");
     }
-    if (target === "lien chieu") {
-      return hay.includes("lien chieu") || hay.includes("hoa khanh");
+    if (target === "lien chieu" || target === "hoa khanh") {
+      return foldVn(a.areaName) === "lien chieu" || hay.includes("lien chieu") || hay.includes("hoa khanh");
     }
     return hay.includes(target);
-  }, []);
+  }, [getApartmentLandmarks]);
 
   const countUnitsForArea = React.useCallback(
     (areaKey: string): number => apartments.filter((a) => matchesApartmentArea(a, areaKey)).length,
@@ -2328,6 +2459,9 @@ export const App: React.FC = () => {
     }
     if (area !== "all") {
       list = list.filter((a) => matchesApartmentArea(a, area));
+    }
+    if (landmarkFilter !== "all") {
+      list = list.filter((a) => getApartmentLandmarks(a).includes(landmarkFilter));
     }
     if (bedrooms !== "all") {
       const br = Number(bedrooms);
@@ -2366,7 +2500,7 @@ export const App: React.FC = () => {
     else if (sort === "size-desc") list.sort((a, b) => (b.sizeM2 || 0) - (a.sizeM2 || 0));
     else list.sort(compareClientApartmentPriority);
     return list;
-  }, [apartments, propCategory, area, bedrooms, maxPrice, tag, query, sort, lang]);
+  }, [apartments, propCategory, area, landmarkFilter, bedrooms, maxPrice, tag, query, sort, lang, matchesApartmentArea, getApartmentLandmarks]);
 
   const expandMapUnits = isCatalogueRoute ? (filteredApartments.length ? filteredApartments : apartments) : apartments;
   const expandMapAptIdx = Math.max(0, expandMapUnits.findIndex((apt) => apt.code === expandMapAptCode));
@@ -3059,11 +3193,47 @@ export const App: React.FC = () => {
               </a>
             </h3>
             {apt.address && !/^https?:\/\//i.test(apt.address.trim()) && (
-              <div style={{ fontSize: "0.76rem", color: "var(--text-muted)", marginBottom: "0.35rem", display: "flex", alignItems: "center", gap: "5px" }}>
+              <div style={{ fontSize: "0.76rem", color: "var(--text-muted)", marginBottom: "0.3rem", display: "flex", alignItems: "center", gap: "5px" }}>
                 <span style={{ color: "var(--accent-bronze-dark)", display: "inline-flex", flexShrink: 0 }}><IconMapPin size={13} /></span>
                 <span>{getAptField(apt, "address")}</span>
               </div>
             )}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "4px", marginBottom: "0.45rem" }}>
+              {getApartmentLandmarks(apt).slice(0, 2).map((slug) => {
+                const spot = LANDMARK_HOTSPOTS.find((h) => h.slug === slug);
+                if (!spot) return null;
+                return (
+                  <span
+                    key={`${apt.code}-lm-${slug}`}
+                    style={{
+                      fontSize: "0.69rem",
+                      fontWeight: 700,
+                      color: "#1e293b",
+                      background: "#F4EFE6",
+                      border: "1px solid rgba(184,137,74,0.28)",
+                      borderRadius: "999px",
+                      padding: "2px 8px"
+                    }}
+                  >
+                    {spot.short}
+                  </span>
+                );
+              })}
+              {getProximityHintText(apt) && (
+                <span
+                  style={{
+                    fontSize: "0.69rem",
+                    fontWeight: 700,
+                    color: "#0f766e",
+                    background: "rgba(15,118,110,0.08)",
+                    borderRadius: "999px",
+                    padding: "2px 8px"
+                  }}
+                >
+                  {getProximityHintText(apt)}
+                </span>
+              )}
+            </div>
             <p className="apt-modern-card__desc">{notes}</p>
 
             <div className="apt-modern-card__specs">
@@ -3787,19 +3957,41 @@ export const App: React.FC = () => {
               </span>
             </div>
 
+            {/* Quick Tourist Hotspot Discovery Bar on Homepage */}
+            <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", overflowX: "auto", paddingBottom: "0.35rem", marginBottom: "1.15rem", scrollbarWidth: "none" }}>
+              <span style={{ fontSize: "0.73rem", fontWeight: 800, color: "var(--accent-bronze-dark)", textTransform: "uppercase", letterSpacing: "0.06em", whiteSpace: "nowrap", marginRight: "0.25rem" }}>
+                {tx("Gần điểm đến:", "Near Hotspot:", "热门地标：", "Рядом с:", "인기 명소 근처:", "人気スポット周辺:")}
+              </span>
+              {LANDMARK_HOTSPOTS.map((spot) => {
+                const cnt = landmarkCounts[spot.slug] || 0;
+                const isAct = homeChipFilter === `lm:${spot.slug}`;
+                return (
+                  <button
+                    key={`home-lm-${spot.slug}`}
+                    type="button"
+                    className={`filter-chip-btn ${isAct ? "active" : ""}`}
+                    style={{ whiteSpace: "nowrap" }}
+                    onClick={() => setHomeChipFilter(isAct ? "all" : `lm:${spot.slug}`)}
+                  >
+                    {spot.short} ({cnt})
+                  </button>
+                );
+              })}
+            </div>
+
             <div className="cards-grid">
               {homeCatalogueUnits.map(renderApartmentCard)}
             </div>
           </section>
 
-          {/* SECTION 02: BỐN KHU VỰC. ĐÂU LÀ NƠI DÀNH CHO BẠN? */}
+          {/* SECTION 02: 6 QUẬN & KHU VỰC TRỌNG ĐIỂM ĐÀ NẴNG */}
           <section className="page-container" style={{ background: "#F1EDE4", borderRadius: "28px", margin: "1rem auto" }}>
             <div style={{ marginBottom: "1.75rem" }}>
               <span className="eyebrow-badge">
-                {tx("KHÔNG CHỈ LÀ NHÀ. CÒN LÀ CUỘC SỐNG XUNG QUANH.", "MORE THAN A HOME. IT'S YOUR DAILY RHYTHM.", "不仅是住所，更是您的日常节奏", "БОЛЬШЕ ЧЕМ ДОМ — ВАШ РИТМ ЖИЗНИ", "집 그 이상, 당신의 일상이 되는 동네", "住まいだけでなく、毎日の暮らしのリズム")}
+                {tx("6 QUẬN CHÍNH · KẾT NỐI MỌI ĐIỂM ĐẾN DU LỊCH", "6 CORE DISTRICTS · CONNECTED TO EVERY HOTSPOT", "岘港 6 大核心行政区 · 轻松直达热门地标", "6 КЛЮЧЕВЫХ РАЙОНОВ ДАНАНГА", "다낭 6대 핵심 구역 · 주요 명소 완벽 연결", "ダナン主要6エリア — 観光・生活拠点ガイド")}
               </span>
               <h2 className="section-heading-serif">
-                {tx("Bốn khu vực trọng điểm. Đâu là nơi dành cho bạn?", "Four Signature Districts. Which One Fits You?", "四大核心街区，哪一个最适合您？", "Четыре ключевых района. Какой подойдет вам?", "다낭의 4대 핵심 지역, 어디가 가장 잘 맞을까요?", "ダナン4つの主要エリア — あなたに合う街は？")}
+                {tx("Sáu khu vực chính tại Đà Nẵng. Đâu là nơi hợp với bạn?", "Six Core Da Nang Districts. Which One Fits Your Stay?", "岘港六大核心区域，哪一个最适合您？", "Шесть ключевых районов Дананга. Какой подойдет вам?", "다낭의 6대 핵심 지역, 어디가 가장 잘 맞을까요?", "ダナン6つの主要エリア — あなたに合う街は？")}
               </h2>
               <p style={{ color: "var(--text-secondary)", maxWidth: "62ch", marginTop: "0.35rem" }}>
                 {tx(
@@ -4454,31 +4646,45 @@ export const App: React.FC = () => {
                 </div>
                 <div className="kin-form-field">
                   <label className="astryx-select-label">
-                    {tx("KHU VỰC ĐÀ NẴNG", "DA NANG DISTRICT", "岘港区域", "РАЙОН ДАНАНГА", "다낭 지역", "ダナンのエリア")}
+                    {tx("QUẬN / KHU VỰC CHÍNH", "CORE DISTRICT", "核心行政区", "ОСНОВНОЙ РАЙОН", "핵심 구역 (6개 구)", "主要エリア（6区）")}
                   </label>
                   <CustomSelect
                     value={area}
                     options={[
-                      { value: "all", label: tx("Tất cả khu vực", "All Districts", "全部区域", "Все районы", "전체 지역", "全エリア") },
-                      { value: "Han Riverfront", label: trArea("Han Riverfront") },
-                      { value: "An Thượng", label: trArea("An Thượng") },
-                      { value: "My Khe Beachfront", label: trArea("My Khe Beachfront") },
-                      { value: "Sơn Trà", label: trArea("Sơn Trà") },
-                      { value: "Hải Châu", label: trArea("Hải Châu") },
-                      { value: "Ngũ Hành Sơn", label: trArea("Ngũ Hành Sơn") },
-                      { value: "Mỹ An", label: trArea("Mỹ An") },
-                      { value: "Phước Mỹ", label: trArea("Phước Mỹ") },
-                      { value: "Khuê Mỹ", label: trArea("Khuê Mỹ") },
-                      { value: "Nam Việt Á", label: trArea("Nam Việt Á") },
-                      { value: "Hòa Xuân", label: trArea("Hòa Xuân") },
-                      { value: "Cẩm Lệ", label: trArea("Cẩm Lệ") },
-                      { value: "Thanh Khê", label: trArea("Thanh Khê") },
-                      { value: "Liên Chiểu", label: trArea("Liên Chiểu") },
-                      { value: "Hòa Khánh", label: trArea("Hòa Khánh") },
-                      { value: "FPT City / Hòa Hải", label: trArea("FPT City / Hòa Hải") },
-                      { value: "Thọ Quang", label: trArea("Thọ Quang") },
-                      { value: "Thuận Phước", label: trArea("Thuận Phước") },
-                      { value: "Hòa Vang", label: trArea("Hòa Vang") }
+                      { value: "all", label: tx("Tất cả 6 quận Đà Nẵng", "All 6 Da Nang Districts", "全部 6 个核心区域", "Все 6 районов", "다낭 6개 구 전체", "ダナン全6エリア") },
+                      {
+                        value: "Ngũ Hành Sơn",
+                        label: `${trArea("Ngũ Hành Sơn")} (${countUnitsForArea("Ngũ Hành Sơn")})`,
+                        sublabel: tx("Biển Mỹ Khê · An Thượng · Nam Việt Á · FPT", "My Khe Beach · An Thuong · Nam Viet A · FPT", "美溪海滩 · 安上 · 南越亚 · FPT", "Ми Кхе · Ан Тхыонг · Нам Вьет А", "미케비치 · 안트엉 · 남비엣아 · FPT", "ミーケー・アントゥオン・FPT")
+                      },
+                      {
+                        value: "Sơn Trà",
+                        label: `${trArea("Sơn Trà")} (${countUnitsForArea("Sơn Trà")})`,
+                        sublabel: tx("Biển Mỹ Khê · Phạm Văn Đồng · Bán đảo", "My Khe · Pham Van Dong · Peninsula", "美溪 · 范文同 · 山茶半岛", "Ми Кхе · Фам Ван Донг · Шонча", "미케 · 팜반동 · 선짜 반도", "ミーケー・ファンバンドン・半島")
+                      },
+                      {
+                        value: "Hải Châu",
+                        label: `${trArea("Hải Châu")} (${countUnitsForArea("Hải Châu")})`,
+                        sublabel: tx("Trung tâm · Ven sông Hàn · Cầu Rồng", "Downtown · Han River · Dragon Bridge", "市中心 · 韩江畔 · 龙桥", "Центр · Река Хан · Мост Дракона", "도심 중심 · 한강변 · 용다리", "市中心部・ハン川・ドラゴン橋")
+                      },
+                      {
+                        value: "Thanh Khê",
+                        label: `${trArea("Thanh Khê")} (${countUnitsForArea("Thanh Khê")})`,
+                        sublabel: tx("Gần Sân bay · Biển Nguyễn Tất Thành", "Near Airport · Da Nang Bay", "近机场 · 岘港湾海滨", "У аэропорта · Залив Дананга", "다낭공항 인접 · 응우옌떳탄 해변", "空港近く・ダナン湾沿い")
+                      },
+                      {
+                        value: "Liên Chiểu",
+                        label: `${trArea("Liên Chiểu")} (${countUnitsForArea("Liên Chiểu")})`,
+                        sublabel: tx("Hòa Khánh · Vịnh Xuân Thiều", "Hoa Khanh · Xuan Thieu Beach", "和庆 · 春韶海滩", "Хоа Кхань · Пляж Суан Тхиеу", "호아칸 · 쑤언티에우 해변", "ホアカン・スアンティエウ")
+                      },
+                      {
+                        value: "Hòa Xuân",
+                        label: `${trArea("Hòa Xuân")} (${countUnitsForArea("Hòa Xuân")})`,
+                        sublabel: tx("Cẩm Lệ · Khu Đảo VIP sinh thái", "Cam Le · Riverside Eco-Islands", "锦丽 · 河畔生态别墅岛", "Кам Ле · Эко-острова", "깜레 · 강변 에코 빌라 지구", "カムレー・リバーサイド地区")
+                      },
+                      ...(!["all", "Ngũ Hành Sơn", "Sơn Trà", "Hải Châu", "Thanh Khê", "Liên Chiểu", "Hòa Xuân"].includes(area)
+                        ? [{ value: area, label: trArea(area) }]
+                        : [])
                     ]}
                     onChange={(nextVal) => {
                       setArea(nextVal);
@@ -4550,6 +4756,51 @@ export const App: React.FC = () => {
                 </div>
               </div>
 
+              {/* Tourist & Local Hotspot Quick Filter Row */}
+              <div style={{ marginTop: "0.85rem", paddingTop: "0.75rem", borderTop: "1px solid var(--border-light)" }}>
+                <div style={{ fontSize: "0.71rem", fontWeight: 800, color: "var(--accent-bronze-dark)", letterSpacing: "0.07em", textTransform: "uppercase", marginBottom: "0.45rem" }}>
+                  {tx(
+                    "📍 GẦN ĐỊA ĐIỂM NỔI BẬT (DÀNH CHO KHÁCH DU LỊCH & NGƯỜI MỚI ĐẾN ĐÀ NẴNG)",
+                    "📍 NEAR POPULAR DA NANG LANDMARKS & HOTSPOTS",
+                    "📍 按岘港热门地标与海滩快速筛选",
+                    "📍 ПОИСК РЯДОМ С ПОПУЛЯРНЫМИ МЕСТАМИ ДАНАНГА",
+                    "📍 다낭 인기 명소·해변 근처로 빠른 찾기",
+                    "📍 ダナンの人気スポット・ビーチ周辺から探す"
+                  )}
+                </div>
+                <div className="chips-track">
+                  <button
+                    type="button"
+                    className={`filter-chip-btn ${landmarkFilter === "all" ? "active" : ""}`}
+                    onClick={() => setLandmarkFilter("all")}
+                  >
+                    {tx("Mọi địa điểm", "All Hotspots", "全部地标", "Все локации", "모든 명소", "すべてのスポット")}
+                  </button>
+                  {LANDMARK_HOTSPOTS.map((spot) => {
+                    const cnt = landmarkCounts[spot.slug] || 0;
+                    const active = landmarkFilter === spot.slug;
+                    return (
+                      <button
+                        key={`cat-lm-${spot.slug}`}
+                        type="button"
+                        className={`filter-chip-btn ${active ? "active" : ""}`}
+                        onClick={() => {
+                          const next = active ? "all" : spot.slug;
+                          setLandmarkFilter(next);
+                          if (next !== "all") {
+                            focusMapLandmark({ label: spot.short, lat: spot.lat, lng: spot.lng });
+                          } else {
+                            setSearchedLandmarkPin(null);
+                          }
+                        }}
+                      >
+                        {spot.short} ({cnt})
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className={`kin-cat-filter-footer ${mobileFilterOpen ? "is-open" : ""}`}>
                 <span className="kin-mobile-criteria-label">
                   {tx("TIỆN ÍCH & TIÊU CHÍ NỔI BẬT", "KEY AMENITIES & CRITERIA", "热门筛选条件", "КЛЮЧЕВЫЕ КРИТЕРИИ", "주요 편의시설 & 조건", "こだわり条件")}
@@ -4576,6 +4827,8 @@ export const App: React.FC = () => {
                       setQuery("");
                       setPropCategory("all");
                       setArea("all");
+                      setLandmarkFilter("all");
+                      setSearchedLandmarkPin(null);
                       setBedrooms("all");
                       setMaxPrice("0");
                       setTag("all");
@@ -4605,6 +4858,8 @@ export const App: React.FC = () => {
                       setQuery("");
                       setPropCategory("all");
                       setArea("all");
+                      setLandmarkFilter("all");
+                      setSearchedLandmarkPin(null);
                       setBedrooms("all");
                       setMaxPrice("0");
                       setTag("all");
@@ -5120,6 +5375,55 @@ export const App: React.FC = () => {
                 <h1 className="section-heading-serif" style={{ fontSize: "clamp(1.6rem, 2.5vw, 2.15rem)", marginBottom: "0.45rem" }}>
                   {getLocalized(currentDetailApt.title)}
                 </h1>
+
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "0.55rem" }}>
+                  <span
+                    style={{
+                      fontSize: "0.75rem",
+                      fontWeight: 800,
+                      color: "#16191E",
+                      background: "#EFECE4",
+                      borderRadius: "999px",
+                      padding: "3px 10px"
+                    }}
+                  >
+                    {trArea(currentDetailApt.areaName)}
+                  </span>
+                  {getApartmentLandmarks(currentDetailApt).map((slug) => {
+                    const spot = LANDMARK_HOTSPOTS.find((h) => h.slug === slug);
+                    if (!spot) return null;
+                    return (
+                      <span
+                        key={`det-lm-${slug}`}
+                        style={{
+                          fontSize: "0.75rem",
+                          fontWeight: 700,
+                          color: "#8C6229",
+                          background: "rgba(184,137,74,0.13)",
+                          border: "1px solid rgba(184,137,74,0.3)",
+                          borderRadius: "999px",
+                          padding: "3px 10px"
+                        }}
+                      >
+                        {spot.short}
+                      </span>
+                    );
+                  })}
+                  {getProximityHintText(currentDetailApt) && (
+                    <span
+                      style={{
+                        fontSize: "0.75rem",
+                        fontWeight: 700,
+                        color: "#0f766e",
+                        background: "rgba(15,118,110,0.09)",
+                        borderRadius: "999px",
+                        padding: "3px 10px"
+                      }}
+                    >
+                      {getProximityHintText(currentDetailApt)}
+                    </span>
+                  )}
+                </div>
 
                 {currentDetailApt.address && (
                   <div style={{ fontSize: "0.88rem", color: "var(--accent-bronze-dark)", fontWeight: 700, marginBottom: "0.65rem", display: "flex", alignItems: "center", flexWrap: "wrap", gap: "6px" }}>

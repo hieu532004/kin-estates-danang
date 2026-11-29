@@ -274,7 +274,8 @@ app.get("/api/system/status", async (req, res) => {
 
 // 2. Apartments Catalogue & Full CRUD (Supports Public & Admin views)
 const PUBLIC_APARTMENT_FIELDS = [
-  "_id", "code", "propertyType", "title", "building", "address", "areaName", "district", "priceUsd", "priceVnd",
+  "_id", "code", "propertyType", "title", "building", "address", "areaName", "district", "nearbyLandmarks",
+  "priceUsd", "priceVnd",
   "bedrooms", "bathrooms", "sizeM2", "landAreaM2", "floor", "orientation", "frontageRoad", "furnishing",
   "cleaningService", "managementFee", "parking", "poolInfo", "minLeaseMonths", "depositMonths",
   "electricityRate", "waterRate", "wifiIncluded", "naturalLightScore", "remoteWorkSetup", "petPolicy",
@@ -283,7 +284,13 @@ const PUBLIC_APARTMENT_FIELDS = [
 ];
 
 function publicApartment(apartment) {
-  return Object.fromEntries(PUBLIC_APARTMENT_FIELDS.map((field) => [field, apartment[field]]));
+  const obj = Object.fromEntries(PUBLIC_APARTMENT_FIELDS.map((field) => [field, apartment[field]]));
+  obj.areaName = db.normalizeAreaName(
+    apartment.areaName,
+    `${apartment.building || ""} ${apartment.address || ""} ${apartment.district || ""}`
+  );
+  obj.nearbyLandmarks = db.inferNearbyLandmarks(apartment);
+  return obj;
 }
 
 const handleGetApartments = async (req, res) => {
@@ -1084,30 +1091,14 @@ app.get("/api/studio/report", requireAdmin, async (req, res) => {
     let vacantPotentialVnd = 0;
     let vacantPotentialUsd = 0;
 
-    const normalizeAreaLabel = (rawArea) => {
-      const s = String(rawArea || "").trim();
-      if (!s) return "Khác";
-      const folded = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
-      if (folded.includes("hoa xuan")) return "Hòa Xuân";
-      if (folded.includes("cam le")) return "Cẩm Lệ";
-      if (folded.includes("nam viet a")) return "Nam Việt Á";
-      if (folded.includes("fpt") || folded.includes("hoa hai")) return "FPT City / Hòa Hải";
-      if (folded.includes("hoa khanh")) return "Hòa Khánh";
-      if (folded.includes("lien chieu")) return "Liên Chiểu";
-      if (folded.includes("thanh khe")) return "Thanh Khê";
-      if (folded.includes("hoa vang")) return "Hòa Vang";
-      if (folded.includes("phuoc my")) return "Phước Mỹ";
-      if (folded.includes("khue my")) return "Khuê Mỹ";
-      if (folded.includes("tho quang")) return "Thọ Quang";
-      if (folded.includes("thuan phuoc")) return "Thuận Phước";
-      if (folded.includes("my an")) return "Mỹ An";
-      if (folded.includes("an thuong")) return "An Thượng";
-      if (folded.includes("han river") || folded.includes("song han")) return "Ven sông Hàn";
-      if (folded.includes("my khe")) return "Biển Mỹ Khê";
-      if (folded.includes("son tra")) return "Sơn Trà";
-      if (folded.includes("hai chau")) return "Hải Châu";
-      if (folded.includes("ngu hanh son")) return "Ngũ Hành Sơn";
-      return s;
+    const normalizeAreaLabel = (aptOrRaw) => {
+      if (aptOrRaw && typeof aptOrRaw === "object") {
+        return db.normalizeAreaName(
+          aptOrRaw.areaName,
+          `${aptOrRaw.building || ""} ${aptOrRaw.address || ""} ${aptOrRaw.district || ""}`
+        );
+      }
+      return db.normalizeAreaName(String(aptOrRaw || ""));
     };
 
     const areaMap = new Map();
@@ -1134,7 +1125,7 @@ app.get("/api/studio/report", requireAdmin, async (req, res) => {
       const daysListed = createdMs > 0 && Number.isFinite(createdMs) ? Math.max(0, Math.floor((now - createdMs) / 86400000)) : 0;
       const daysSinceBoost = boostedMs > 0 && Number.isFinite(boostedMs) ? Math.max(0, Math.floor((now - boostedMs) / 86400000)) : daysListed;
 
-      const areaKey = normalizeAreaLabel(apt.areaName);
+      const areaKey = normalizeAreaLabel(apt);
       const areaStat = areaMap.get(areaKey) || { area: areaKey, total: 0, available: 0, rented: 0, leads: 0, revenueVnd: 0 };
       areaStat.total++;
       if (!isHidden && apt.status === "Available") areaStat.available++;
@@ -1145,7 +1136,14 @@ app.get("/api/studio/report", requireAdmin, async (req, res) => {
       areaStat.leads += cs.people;
       areaMap.set(areaKey, areaStat);
 
-      return { ...apt, contactSummary: cs, daysListed, daysSinceBoost };
+      return {
+        ...apt,
+        areaName: areaKey,
+        nearbyLandmarks: db.inferNearbyLandmarks(apt),
+        contactSummary: cs,
+        daysListed,
+        daysSinceBoost
+      };
     });
 
     const activeLeases = leases.filter((l) => l.status !== "Ended");

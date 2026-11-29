@@ -26,6 +26,7 @@ interface Apartment {
   address?: string;
   areaName: string;
   district?: string;
+  nearbyLandmarks?: string[];
   priceUsd: number;
   priceVnd: number;
   bedrooms?: number | null;
@@ -192,25 +193,22 @@ const getAptCategoryLabel = (pt?: string) =>
   PROPERTY_CATEGORIES.find((c) => c.val === pt)?.short || "Chung cư";
 
 const AREAS = [
-  { val: "Han Riverfront", label: "Ven sông Hàn" },
-  { val: "An Thuong", label: "An Thượng" },
-  { val: "My Khe Beachfront", label: "Biển Mỹ Khê" },
-  { val: "Son Tra", label: "Sơn Trà" },
-  { val: "Hải Châu", label: "Hải Châu" },
-  { val: "Ngũ Hành Sơn", label: "Ngũ Hành Sơn" },
-  { val: "Mỹ An", label: "Mỹ An" },
-  { val: "Phước Mỹ", label: "Phước Mỹ" },
-  { val: "Khuê Mỹ", label: "Khuê Mỹ" },
-  { val: "Nam Việt Á", label: "Nam Việt Á" },
-  { val: "Hòa Xuân", label: "Hòa Xuân" },
-  { val: "Cẩm Lệ", label: "Cẩm Lệ" },
-  { val: "Thanh Khê", label: "Thanh Khê" },
-  { val: "Liên Chiểu", label: "Liên Chiểu" },
-  { val: "Hòa Khánh", label: "Hòa Khánh" },
-  { val: "FPT City / Hòa Hải", label: "FPT City / Hòa Hải" },
-  { val: "Thọ Quang", label: "Thọ Quang" },
-  { val: "Thuận Phước", label: "Thuận Phước" },
-  { val: "Hòa Vang", label: "Hòa Vang" }
+  { val: "Ngũ Hành Sơn", label: "Ngũ Hành Sơn (Mỹ Khê · An Thượng · Nam Việt Á · FPT)" },
+  { val: "Sơn Trà", label: "Sơn Trà (Mỹ Khê · Phạm Văn Đồng · Bán đảo)" },
+  { val: "Hải Châu", label: "Hải Châu (Trung tâm · Ven sông Hàn · Cầu Rồng)" },
+  { val: "Thanh Khê", label: "Thanh Khê (Gần sân bay · Nguyễn Tất Thành)" },
+  { val: "Liên Chiểu", label: "Liên Chiểu (Hòa Khánh · Biển Xuân Thiều)" },
+  { val: "Hòa Xuân", label: "Hòa Xuân · Cẩm Lệ (Khu Đảo VIP sinh thái)" }
+];
+
+const NEARBY_LANDMARK_OPTIONS = [
+  { slug: "my-khe-beach", label: "🏖 Gần Biển Mỹ Khê" },
+  { slug: "an-thuong", label: "☕ Phố Tây An Thượng" },
+  { slug: "han-river", label: "🐉 Ven Sông Hàn & Cầu Rồng" },
+  { slug: "son-tra-peninsula", label: "🌊 Phạm Văn Đồng & Sơn Trà" },
+  { slug: "city-center-airport", label: "✈️ Trung Tâm, Chợ Hàn & Sân Bay" },
+  { slug: "nam-viet-a-fpt", label: "🏡 Nam Việt Á & FPT City" },
+  { slug: "da-nang-bay", label: "🌅 Hòa Khánh & Vịnh Đà Nẵng" }
 ];
 type CatAttrKey = "managementFee" | "parking" | "furnishing" | "cleaningService" | "frontageRoad" | "poolInfo";
 
@@ -813,35 +811,56 @@ function buildFullAiBacklinkArticle(apartments: Apartment[] = []): string {
   ].join("\n");
 }
 
-function normalizeAreaValue(raw?: string): string {
+function normalizeAreaValue(raw?: string, contextText = ""): string {
   const s = String(raw || "").trim();
-  if (!s) return "Han Riverfront";
-  const folded = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
-  if (folded.includes("hoa xuan")) return "Hòa Xuân";
-  if (folded.includes("cam le")) return "Cẩm Lệ";
-  if (folded.includes("nam viet a")) return "Nam Việt Á";
-  if (folded.includes("fpt") || folded.includes("hoa hai")) return "FPT City / Hòa Hải";
-  if (folded.includes("hoa khanh")) return "Hòa Khánh";
-  if (folded.includes("lien chieu")) return "Liên Chiểu";
-  if (folded.includes("thanh khe")) return "Thanh Khê";
-  if (folded.includes("hoa vang")) return "Hòa Vang";
-  if (folded.includes("ngu hanh son")) return "Ngũ Hành Sơn";
-  if (folded.includes("phuoc my")) return "Phước Mỹ";
-  if (folded.includes("khue my")) return "Khuê Mỹ";
-  if (folded.includes("tho quang")) return "Thọ Quang";
-  if (folded.includes("thuan phuoc")) return "Thuận Phước";
-  if (folded.includes("my an")) return "Mỹ An";
-  if (folded.includes("an thuong")) return "An Thuong";
-  if (folded.includes("my khe")) return "My Khe Beachfront";
-  if (folded.includes("son tra")) return "Son Tra";
-  if (folded.includes("hai chau")) return "Hải Châu";
-  if (folded.includes("han river") || folded.includes("song han")) return "Han Riverfront";
-  return AREAS.some((a) => a.val === s) ? s : "Han Riverfront";
+  const fold = (v: string) =>
+    String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase().trim();
+  const f = fold(s);
+  const ctx = fold(`${s} ${contextText}`);
+  if (!f && !ctx) return "Ngũ Hành Sơn";
+  if (f.includes("hoa xuan") || f.includes("cam le") || f.includes("hoa vang") || f.includes("dao vip")) return "Hòa Xuân";
+  if (f.includes("lien chieu") || f.includes("hoa khanh") || f.includes("bau tram") || ctx.includes("do nhuan") || ctx.includes("tran nguyen dan")) return "Liên Chiểu";
+  if (f.includes("thanh khe") || ctx.includes("dien bien phu")) return "Thanh Khê";
+  if (f.includes("ngu hanh son") || f.includes("an thuong") || f.includes("my an") || f.includes("khue my") || f.includes("nam viet a") || f.includes("fpt") || f.includes("hoa hai")) return "Ngũ Hành Sơn";
+  if (f.includes("son tra") || f.includes("phuoc my") || f.includes("tho quang") || f.includes("an hai")) return "Sơn Trà";
+  if (f.includes("hai chau") || f.includes("thuan phuoc") || f.includes("hoa cuong")) return "Hải Châu";
+  if (f.includes("my khe")) {
+    return ctx.includes("my da dong") || ctx.includes("chau thi vinh te") || ctx.includes("an thuong") ? "Ngũ Hành Sơn" : "Sơn Trà";
+  }
+  if (f.includes("han") || f.includes("song han")) {
+    if (ctx.includes("panoma") || ctx.includes("tran thi ly")) return "Ngũ Hành Sơn";
+    if (ctx.includes("hiyori") || ctx.includes("monarchy")) return "Sơn Trà";
+    return "Hải Châu";
+  }
+  return AREAS.some((a) => a.val === s) ? s : "Ngũ Hành Sơn";
+}
+
+function suggestNearbyLandmarksClient(areaName: string, building: string, address: string): string[] {
+  const fold = (v: string) =>
+    String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
+  const hay = fold(`${areaName} ${building} ${address}`);
+  const out: string[] = [];
+  const add = (slug: string) => { if (!out.includes(slug)) out.push(slug); };
+  if (/\ban\s*thuong\b/i.test(hay) || hay.includes("chau thi vinh te") || hay.includes("hoang ke viem") || hay.includes("my da dong")) add("an-thuong");
+  if (hay.includes("my khe") || hay.includes("vo nguyen giap") || hay.includes("my da dong") || hay.includes("an hai dong")) add("my-khe-beach");
+  if (hay.includes("song han") || hay.includes("bach dang") || hay.includes("tran hung dao") || hay.includes("tran thi ly") || hay.includes("filmore") || hay.includes("panoma") || hay.includes("hiyori") || hay.includes("monarchy") || hay.includes("azura") || hay.includes("euro village")) add("han-river");
+  if (hay.includes("pham van dong") || hay.includes("le van quy") || hay.includes("an don") || hay.includes("tho quang")) add("son-tra-peninsula");
+  if (hay.includes("nam viet a") || hay.includes("fpt") || hay.includes("hoa hai") || hay.includes("hoa xuan") || hay.includes("nguyen lo trach")) add("nam-viet-a-fpt");
+  if (hay.includes("hoa khanh") || hay.includes("lien chieu") || hay.includes("do nhuan") || hay.includes("tran nguyen dan")) add("da-nang-bay");
+  if (hay.includes("le duan") || hay.includes("hai phong") || hay.includes("dien bien phu") || hay.includes("bac dau") || hay.includes("thanh khe")) add("city-center-airport");
+  if (out.length === 0) {
+    if (areaName === "Sơn Trà" || areaName === "Ngũ Hành Sơn") add("my-khe-beach");
+    else if (areaName === "Hải Châu") add("han-river");
+    else if (areaName === "Thanh Khê") add("city-center-airport");
+    else if (areaName === "Liên Chiểu") add("da-nang-bay");
+    else if (areaName === "Hòa Xuân") add("nam-viet-a-fpt");
+  }
+  return out.slice(0, 2);
 }
 
 function areaDisplayLabel(raw?: string): string {
   const val = normalizeAreaValue(raw);
-  return AREAS.find((a) => a.val === val)?.label || raw || "Đà Nẵng";
+  return val || "Đà Nẵng";
 }
 
 function statusLabelVi(status: string): string {
@@ -1094,7 +1113,8 @@ function StudioApp() {
     isPinned: false,
     title: "",
     building: "",
-    areaName: "Han Riverfront",
+    areaName: "Ngũ Hành Sơn",
+    nearbyLandmarks: ["my-khe-beach"] as string[],
     address: "",
     status: "Available",
     isVisible: true,
@@ -1440,7 +1460,8 @@ function StudioApp() {
       isPinned: false,
       title: "",
       building: "",
-      areaName: "Han Riverfront",
+      areaName: "Ngũ Hành Sơn",
+      nearbyLandmarks: ["my-khe-beach"],
       address: "",
       status: "Available",
       isVisible: true,
@@ -1487,7 +1508,11 @@ function StudioApp() {
       isPinned: Boolean(apt.isPinned),
       title: titleOf(apt),
       building: apt.building || "",
-      areaName: normalizeAreaValue(apt.areaName),
+      areaName: normalizeAreaValue(apt.areaName, `${apt.building || ""} ${initAddr}`),
+      nearbyLandmarks:
+        Array.isArray(apt.nearbyLandmarks) && apt.nearbyLandmarks.length > 0
+          ? apt.nearbyLandmarks
+          : suggestNearbyLandmarksClient(apt.areaName || "", apt.building || "", initAddr),
       address: initAddr,
       status: apt.status || "Available",
       isVisible: apt.isVisible !== false && apt.status !== "Hidden",
@@ -1582,6 +1607,10 @@ function StudioApp() {
         title: form.title.trim(),
         building: form.building.trim() || "KIN Estates Residence",
         areaName: form.areaName,
+        nearbyLandmarks:
+          form.nearbyLandmarks.length > 0
+            ? form.nearbyLandmarks
+            : suggestNearbyLandmarksClient(form.areaName, form.building, form.address),
         address: form.address.trim(),
         status: form.status,
         isVisible: form.status === "Hidden" ? false : form.isVisible,
@@ -4116,12 +4145,68 @@ function StudioApp() {
                   />
                 </div>
                 <div className="st-field">
-                  <label className="st-label">Khu vực</label>
-                  <select className="st-select" value={form.areaName} onChange={(e) => setForm((p) => ({ ...p, areaName: e.target.value }))}>
+                  <label className="st-label">Quận / Khu vực chính (6 Quận Đà Nẵng)</label>
+                  <select
+                    className="st-select"
+                    value={form.areaName}
+                    onChange={(e) => {
+                      const nextArea = e.target.value;
+                      setForm((p) => ({
+                        ...p,
+                        areaName: nextArea,
+                        nearbyLandmarks:
+                          p.nearbyLandmarks.length > 0
+                            ? p.nearbyLandmarks
+                            : suggestNearbyLandmarksClient(nextArea, p.building, p.address)
+                      }));
+                    }}
+                  >
                     {AREAS.map((a) => (
                       <option key={a.val} value={a.val}>{a.label}</option>
                     ))}
                   </select>
+                </div>
+              </div>
+
+              <div className="st-field">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+                  <label className="st-label">📍 Gần địa điểm nổi bật (Cho khách du lịch & Việt Nam dễ lọc)</label>
+                  <button
+                    type="button"
+                    className="st-btn-mini"
+                    style={{ height: 22, fontSize: 10.5 }}
+                    onClick={() =>
+                      setForm((p) => ({
+                        ...p,
+                        nearbyLandmarks: suggestNearbyLandmarksClient(p.areaName, p.building, p.address)
+                      }))
+                    }
+                  >
+                    ✨ Tự gợi ý
+                  </button>
+                </div>
+                <div className="st-preset-chips">
+                  {NEARBY_LANDMARK_OPTIONS.map((lm) => {
+                    const active = form.nearbyLandmarks.includes(lm.slug);
+                    return (
+                      <button
+                        key={lm.slug}
+                        type="button"
+                        className={`st-preset-chip ${active ? "active" : ""}`}
+                        onClick={() =>
+                          setForm((p) => {
+                            const exists = p.nearbyLandmarks.includes(lm.slug);
+                            const next = exists
+                              ? p.nearbyLandmarks.filter((x) => x !== lm.slug)
+                              : [...p.nearbyLandmarks.slice(-2), lm.slug];
+                            return { ...p, nearbyLandmarks: next };
+                          })
+                        }
+                      >
+                        {lm.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 

@@ -13,10 +13,12 @@ const propTypes = [
   ["penthouse", "✨ Penthouse"]
 ];
 const areas = [
-  ["an", "An Thuong", "An Thượng"],
-  ["son", "Son Tra", "Sơn Trà"],
-  ["han", "Han Riverfront", "Ven sông Hàn"],
-  ["mykhe", "My Khe Beachfront", "Biển Mỹ Khê"]
+  ["nhs", "Ngũ Hành Sơn", "Ngũ Hành Sơn"],
+  ["son", "Sơn Trà", "Sơn Trà"],
+  ["hc", "Hải Châu", "Hải Châu"],
+  ["tk", "Thanh Khê", "Thanh Khê"],
+  ["lc", "Liên Chiểu", "Liên Chiểu"],
+  ["hx", "Hòa Xuân", "Hòa Xuân"]
 ];
 const formatNumber = new Intl.NumberFormat("vi-VN");
 const button = (text, callback_data) => ({ text, callback_data });
@@ -119,9 +121,9 @@ function screen(session, note = "") {
     );
   }
   if (session.step === "location") {
-    return result(prefix + `2/4 · Vị trí\nNhập Khu vực | Số nhà, đường, phường, thành phố hoặc chọn khu vực trước rồi bổ sung địa chỉ ở bước xem trước.\nGửi ghim bằng 📎 → Vị trí.${countLine ? "\n" + countLine : ""}`,
-      [areas.slice(0, 2).map(([key, , label]) => button(label, `/draft_area ${session.id} ${key}`)),
-        areas.slice(2).map(([key, , label]) => button(label, `/draft_area ${session.id} ${key}`)), ...footer]);
+    return result(prefix + `2/4 · Vị trí\nChọn 1 trong 6 Quận/Khu vực chính bên dưới hoặc nhập:\nQuận | Số nhà, đường, Đà Nẵng\nGửi ghim bằng 📎 → Vị trí.${countLine ? "\n" + countLine : ""}`,
+      [areas.slice(0, 3).map(([key, , label]) => button(label, `/draft_area ${session.id} ${key}`)),
+        areas.slice(3, 6).map(([key, , label]) => button(label, `/draft_area ${session.id} ${key}`)), ...footer]);
   }
   if (session.step === "price") {
     return result(prefix + `3/4 · Giá thuê\nNhập giá, ví dụ 850 USD hoặc 18,5tr.\nCó thể ghi thêm PN, m² và tầng. Ví dụ: 18,5tr | 2 | 72 | 18${countLine ? "\n" + countLine : ""}`, footer);
