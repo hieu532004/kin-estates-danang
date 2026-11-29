@@ -381,7 +381,7 @@ const PROPERTY_TYPE_LANDINGS = [
     slug: "3-phong-ngu",
     filter: { bedrooms: "3" },
     titles: {
-      vi: "Thuê Căn Hộ 3 Phòng Ngủ & Gia Đình Đà Nẵng | KIN Estates",
+      vi: "Thuê Căn Hộ 3 Phòng Ngủ Đà Nẵng Dài Hạn Giá Chủ Nhà | KIN Estates",
       en: "3-Bedroom Family Apartments & Condos Da Nang | KIN Estates",
       zh: "岘港三居室 (3BR) 家庭宽敞江景公寓长租 | KIN Estates",
       ru: "Аренда 3-Комнатных Квартир в Дананге | KIN Estates",
@@ -389,7 +389,7 @@ const PROPERTY_TYPE_LANDINGS = [
       ja: "ダナン 3LDK・ファミリー向け大型賃貸マンション | KIN Estates"
     },
     descriptions: {
-      vi: "Cho thuê căn hộ 3 phòng ngủ (3PN) rộng 95–150m² tại Đà Nẵng cho gia đình & chuyên gia ✓ Hồ bơi, gym, gần trường quốc tế & biển Mỹ Khê ✓ Hợp đồng song ngữ →",
+      vi: "Thuê căn hộ 3 phòng ngủ Đà Nẵng (95–160m²) và nhà nguyên căn 3PN cho gia đình, chuyên gia ✓ Hồ bơi, gần biển Mỹ Khê, Sơn Trà, Hải Châu, Ngũ Hành Sơn ✓ Giá chủ nhà →",
       en: "Spacious 3-bedroom family condos (95–150m²) in Da Nang near international schools, pools & My Khe Beach ✓ Direct owner leases & NA17 support →",
       zh: "岘港 95–150m² 宽敞三居室家庭公寓，配泳池健身房，毗邻国际学校与美溪海滩，提供双语长租合同 →",
       ru: "Большие 3-комнатные квартиры (95–150 м²) для семей в Дананге рядом с международными школами и морем →",
@@ -397,11 +397,11 @@ const PROPERTY_TYPE_LANDINGS = [
       ja: "ダナン駐在員・ご家族向け95〜150m²の広々3LDK賃貸 ✓ プール・インターナショナルスクール近接 →"
     },
     keywords: {
-      vi: "thuê căn hộ 3 phòng ngủ Đà Nẵng, thuê chung cư 3PN Đà Nẵng cho gia đình, căn hộ 3PN The Panoma Azura Monarchy",
+      vi: "thuê căn hộ 3 phòng ngủ Đà Nẵng, cho thuê căn hộ 3 phòng ngủ Đà Nẵng, thuê chung cư 3PN Đà Nẵng, căn hộ 3PN The Panoma Azura Monarchy Hiyori",
       en: "3 bedroom apartment Da Nang, family condo for rent Da Nang, large apartment Da Nang"
     },
     h1: {
-      vi: "Cho thuê căn hộ 3 phòng ngủ (3PN) Đà Nẵng — Không gian rộng cho gia đình & chuyên gia",
+      vi: "Thuê căn hộ 3 phòng ngủ Đà Nẵng — Không gian rộng cho gia đình & chuyên gia",
       en: "3-Bedroom Family Condos & Residences for Rent in Da Nang",
       zh: "岘港三居室 (3BR) 家庭优选长租公寓",
       ru: "3-комнатные семейные квартиры в Дананге",
