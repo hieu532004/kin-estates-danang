@@ -325,7 +325,7 @@ const UI_TEXT: Record<Lang, {
     nav_about: "Về chúng tôi",
     btn_find: "Tìm nhà phù hợp",
     hero_eyebrow: "KIN ESTATES ĐÀ NẴNG · CĂN HỘ, NHÀ NGUYÊN CĂN & BIỆT THỰ DÀI HẠN",
-    hero_title: "Thuê căn hộ, nhà &amp; biệt thự <em>Đà Nẵng</em> — Yêu không gian sống trước.",
+    hero_title: "KIN Estates <em>Đà Nẵng</em> — Căn hộ, nhà nguyên căn &amp; biệt thự cho thuê.",
     hero_sub: "KIN Estates Đà Nẵng (kinestatesdanang.com) tuyển chọn căn hộ chung cư, căn hộ dịch vụ, nhà nguyên căn, penthouse và biệt thự hồ bơi theo ngân sách của bạn — giá trực tiếp chủ nhà, kiểm định thực tế ánh sáng, độ ồn và hỗ trợ trọn gói tạm trú NA17.",
     search_placeholder: "Toà nhà, khu vực (VD: The Panoma, Filmore, Hiyori...)",
     search_btn: "Tìm"
@@ -338,7 +338,7 @@ const UI_TEXT: Record<Lang, {
     nav_about: "About us",
     btn_find: "Find my home",
     hero_eyebrow: "KIN ESTATES DA NANG · ARCHITECTURAL APARTMENTS, HOUSES & VILLAS",
-    hero_title: "Da Nang Apartments, Houses &amp; <em>Villas</em> — Curated for Your Rhythm.",
+    hero_title: "KIN Estates <em>Da Nang</em> — Apartments, Houses &amp; Pool Villas for Rent.",
     hero_sub: "KIN Estates Da Nang (kinestatesdanang.com) curates long-term condos, serviced apartments, whole houses, penthouses, and pool villas—physically auditing natural light, acoustics, workspaces, and Form NA17 registration.",
     search_placeholder: "Search building or district (The Panoma, Filmore, Hiyori...)",
     search_btn: "Search"
@@ -350,9 +350,9 @@ const UI_TEXT: Record<Lang, {
     nav_guides: "生活指南",
     nav_about: "关于我们",
     btn_find: "定制房源",
-    hero_eyebrow: "岘港高端建筑公寓与长期别墅租赁 (3–12个月以上)",
-    hero_title: "先爱上<em>建筑空间</em>，再爱上整个街区。",
-    hero_sub: "我们根据您的预算与生活方式精选岘港河景与海景公寓，实地检测采光、隔音、办公桌与国家电网电价，协助办理暂住登记。",
+    hero_eyebrow: "KIN ESTATES 岘港 · 高端建筑公寓与长期别墅租赁",
+    hero_title: "KIN Estates <em>岘港</em> — 精选公寓、独栋住宅与泳池别墅长租。",
+    hero_sub: "KIN Estates 岘港 (kinestatesdanang.com) 根据您的预算精选河景与海景公寓，实地检测采光、隔音、办公桌与国家电网电价，协助办理暂住登记。",
     search_placeholder: "搜索大楼或区域 (The Panoma, Filmore, Hiyori...)",
     search_btn: "搜索"
   },
@@ -363,9 +363,9 @@ const UI_TEXT: Record<Lang, {
     nav_guides: "Гиды",
     nav_about: "О нас",
     btn_find: "Подобрать",
-    hero_eyebrow: "АРХИТЕКТУРНЫЕ РЕЗИДЕНЦИИ И ДОЛГОСРОЧНАЯ АРЕНДА В ДАНАНГЕ",
-    hero_title: "Полюбите <em>архитектуру</em> дома. А затем и весь район.",
-    hero_sub: "Мы подбираем апартаменты, пентхаусы и виллы под ваш бюджет и ритм жизни — лично проверяем свет, тишину, рабочее место и оформляем регистрацию.",
+    hero_eyebrow: "KIN ESTATES ДАНАНГ · АРХИТЕКТУРНЫЕ РЕЗИДЕНЦИИ И ДОЛГОСРОЧНАЯ АРЕНДА",
+    hero_title: "KIN Estates <em>Дананг</em> — Аренда квартир, домов и вилл.",
+    hero_sub: "KIN Estates Da Nang (kinestatesdanang.com) подбирает апартаменты, пентхаусы и виллы под ваш бюджет и ритм жизни — лично проверяем свет, тишину, рабочее место и оформляем регистрацию.",
     search_placeholder: "Здание или район (The Panoma, Filmore, Hiyori...)",
     search_btn: "Найти"
   },
@@ -376,9 +376,9 @@ const UI_TEXT: Record<Lang, {
     nav_guides: "가이드",
     nav_about: "회사 소개",
     btn_find: "맞춤 집 찾기",
-    hero_eyebrow: "다낭 프리미엄 건축 레지던스 및 장기 임대 (3~12개월+)",
-    hero_title: "먼저 <em>공간</em>과 사랑에 빠지고, 동네를 사랑하게 됩니다.",
-    hero_sub: "예산과 라이프스타일에 맞춘 다낭 한강뷰·미케비치 아파트 및 풀빌라 큐레이션. 채광, 방음, 업무 공간 실사 및 거주 등록을 완벽 지원합니다.",
+    hero_eyebrow: "KIN ESTATES 다낭 · 프리미엄 건축 레지던스 및 장기 임대",
+    hero_title: "KIN Estates <em>다낭</em> — 장기 임대 아파트·단독주택·풀빌라.",
+    hero_sub: "KIN Estates 다낭 (kinestatesdanang.com)은 예산과 라이프스타일에 맞춘 다낭 한강뷰·미케비치 아파트 및 풀빌라를 엄선하며 채광, 방음, 업무 공간 실사 및 거주 등록을 완벽 지원합니다.",
     search_placeholder: "건물명 또는 지역 검색 (The Panoma, Filmore, Hiyori...)",
     search_btn: "검색"
   },
@@ -389,9 +389,9 @@ const UI_TEXT: Record<Lang, {
     nav_guides: "ガイド",
     nav_about: "私たちについて",
     btn_find: "お部屋探し",
-    hero_eyebrow: "ダナン建築レジデンス＆長期賃貸アパートメント",
-    hero_title: "まず<em>建築空間</em>を愛し、そして街を愛する。",
-    hero_sub: "ご予算とライフスタイルに合わせてダナンの高級アパート・ヴィラを厳選。自然光、防音、ワークデスクを現地確認し、滞在登録までサポートします。",
+    hero_eyebrow: "KIN ESTATES ダナン · 建築レジデンス＆長期賃貸アパートメント",
+    hero_title: "KIN Estates <em>ダナン</em> — 長期賃貸アパート・一軒家・ヴィラ。",
+    hero_sub: "KIN Estates ダナン（kinestatesdanang.com）はご予算に合わせて高級アパート・ヴィラを厳選。自然光、防音、ワークデスクを現地確認し、滞在登録までサポートします。",
     search_placeholder: "建物名・エリアで検索 (The Panoma, Filmore, Hiyori...)",
     search_btn: "検索"
   }
@@ -6576,12 +6576,12 @@ export const App: React.FC = () => {
                 </span>
                 <h1 className="section-heading-serif" style={{ marginBottom: "0.85rem" }}>
                   {tx(
-                    "Hiểu thành phố. Chú trọng từng chi tiết.",
-                    "Know the city. Notice the details.",
-                    "了解这座城市，留意每一处细节。",
-                    "Знаем город. Замечаем детали.",
-                    "도시를 이해하고, 모든 디테일을 살핍니다.",
-                    "街を知り、細部に目を配る。"
+                    "KIN Estates Đà Nẵng — Hiểu thành phố, chú trọng từng chi tiết.",
+                    "KIN Estates Da Nang — Local Real Estate & Rental Specialists.",
+                    "KIN Estates 岘港 — 了解这座城市，留意每一处细节。",
+                    "KIN Estates Дананг — Знаем город, замечаем детали.",
+                    "KIN Estates 다낭 — 도시를 이해하고 모든 디테일을 살핍니다.",
+                    "KIN Estates ダナン — 街を知り、細部に目を配る。"
                   )}
                 </h1>
                 <p style={{ color: "var(--text-secondary)", fontSize: "1rem", lineHeight: 1.7, marginBottom: "1rem" }}>
@@ -7774,16 +7774,16 @@ export const App: React.FC = () => {
           </div>
         </div>
 
-        {/* Crawlable Property Types + 19-Area + 6-Language Global SEO Directory Strip */}
+        {/* Clean Core District & Property Type Navigation Strip (Zero Empty Doorway Links) */}
         <div className="page-container" style={{ paddingTop: 0, borderTop: "1px solid rgba(255,255,255,0.09)" }}>
           <div style={{ paddingTop: "1.1rem", fontSize: "0.72rem", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "rgba(245,217,184,0.7)", marginBottom: "0.45rem" }}>
-            {tx("LOẠI HÌNH BẤT ĐỘNG SẢN ĐÀ NẴNG (THUÊ & MUA BÁN)", "DA NANG PROPERTY TYPES (RENT & BUY)", "岘港房源类型（租房与买房）", "ТИПЫ НЕДВИЖИМОСТИ ДАНАНГА", "다낭 매물 유형별 (임대 & 매매)", "ダナン物件タイプ別（賃貸・購入）")}
+            {tx("LOẠI HÌNH BẤT ĐỘNG SẢN ĐÀ NẴNG", "DA NANG PROPERTY TYPES", "岘港房源类型", "ТИПЫ НЕДВИЖИМОСТИ ДАНАНГА", "다낭 매물 유형별", "ダナン物件タイプ別")}
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem 0.85rem", fontSize: "0.78rem", color: "rgba(255,255,255,0.78)", lineHeight: 1.65, marginBottom: "0.95rem" }}>
-            {SEO_PROPERTY_TYPES.map((pt) => (
+            {SEO_PROPERTY_TYPES.slice(0, 8).map((pt) => (
               <a
                 key={pt.slug}
-                href={buildLocalizedHref(`/property/${pt.slug}`, lang)}
+                href={buildLocalizedHref(`/property/${pt.slug}`, lang === "vi" ? "vi" : "en")}
                 style={{ color: "inherit", textDecoration: "none" }}
                 onClick={(e) => {
                   if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
@@ -7798,35 +7798,15 @@ export const App: React.FC = () => {
           </div>
 
           <div style={{ fontSize: "0.72rem", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "rgba(245,217,184,0.7)", marginBottom: "0.45rem" }}>
-            {tx("16 TOÀ CHUNG CƯ & KHU BIỆT THỰ BIỂU TƯỢNG ĐÀ NẴNG", "16 ICONIC DA NANG TOWERS & VILLA COMPOUNDS", "岘港16大地标公寓与别墅区", "16 ТОПОВЫХ ЖК И ВИЛЛ ДАНАНГА", "다낭 16대 랜드마크 아파트 & 풀빌라 단지", "ダナン16大ランドマークマンション＆ヴィラ")}
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem 0.75rem", fontSize: "0.78rem", color: "rgba(255,255,255,0.74)", lineHeight: 1.6, marginBottom: "0.95rem" }}>
-            {(DANANG_SEO_BUILDINGS as any[]).map((bldg) => (
-              <a
-                key={bldg.slug}
-                href={buildLocalizedHref(`/buildings/${bldg.slug}`, lang)}
-                style={{ color: "inherit", textDecoration: "none" }}
-                onClick={(e) => {
-                  if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
-                    e.preventDefault();
-                    setQuery(bldg.keywordMatch || "");
-                    navigate(`/buildings/${bldg.slug}`);
-                  }
-                }}
-              >
-                {bldg.name}
-              </a>
-            ))}
-          </div>
-
-          <div style={{ fontSize: "0.72rem", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "rgba(245,217,184,0.7)", marginBottom: "0.45rem" }}>
-            {tx("CHO THUÊ CĂN HỘ, NHÀ & BIỆT THỰ THEO 19 KHU VỰC ĐÀ NẴNG", "DA NANG APARTMENTS & VILLAS BY 19 DISTRICTS", "按19大区域浏览岘港房源", "АРЕНДА ПО 19 РАЙОНАМ ДАНАНГА", "다낭 19개 지역별 임대 매물", "ダナン19エリア別物件")}
+            {tx("6 QUẬN CHÍNH & ĐỊA ĐIỂM DU LỊCH ĐÀ NẴNG", "6 CORE DA NANG DISTRICTS & COASTAL AREAS", "岘港6大核心区域与海滨街区", "6 ОСНОВНЫХ РАЙОНОВ ДАНАНГА", "다낭 6대 핵심 구역 및 해변가", "ダナン主要6区・ビーチエリア")}
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem 0.75rem", fontSize: "0.78rem", color: "rgba(255,255,255,0.68)", lineHeight: 1.6, marginBottom: "0.95rem" }}>
-            {SEO_AREA_SLUGS.map((ar) => (
+            {SEO_AREA_SLUGS.filter((ar) =>
+              ["ngu-hanh-son", "son-tra", "hai-chau", "thanh-khe", "lien-chieu", "hoa-xuan", "bien-my-khe", "an-thuong", "ven-song-han"].includes(ar.slug)
+            ).map((ar) => (
               <a
                 key={ar.slug}
-                href={buildLocalizedHref(`/areas/${ar.slug}`, lang)}
+                href={buildLocalizedHref(`/areas/${ar.slug}`, lang === "vi" ? "vi" : "en")}
                 style={{ color: "inherit", textDecoration: "none" }}
                 onClick={(e) => {
                   if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
@@ -7836,7 +7816,7 @@ export const App: React.FC = () => {
                   }
                 }}
               >
-                {tx(`Căn hộ ${ar.vi}`, `${ar.en} Rentals`, `${trArea(ar.value)}租房`, trArea(ar.value), `${trArea(ar.value)} 임대`, `${trArea(ar.value)}賃貸`)}
+                {tx(`Thuê nhà ${ar.vi}`, `${ar.en} Rentals`, `${trArea(ar.value)}租房`, trArea(ar.value), `${trArea(ar.value)} 임대`, `${trArea(ar.value)}賃貸`)}
               </a>
             ))}
           </div>

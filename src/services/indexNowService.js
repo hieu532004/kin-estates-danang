@@ -19,6 +19,27 @@ function getEffectiveOrigin() {
   return DEFAULT_ORIGIN;
 }
 
+const CORE_DISTRICT_AND_HOTSPOT_SLUGS = new Set([
+  "ngu-hanh-son",
+  "son-tra",
+  "hai-chau",
+  "thanh-khe",
+  "lien-chieu",
+  "hoa-xuan",
+  "an-thuong",
+  "bien-my-khe",
+  "ven-song-han"
+]);
+
+const CORE_PILLAR_GUIDE_SLUGS = new Set([
+  "gia-thue-can-ho-da-nang-2026",
+  "so-sanh-khu-vuc-thue-nha-da-nang",
+  "kinh-nghiem-thue-biet-thu-nha-nguyen-can-da-nang",
+  "huong-dan-thue-can-ho-da-nang-cho-nguoi-nuoc-ngoai",
+  "mua-ban-dau-tu-can-ho-da-nang-2026",
+  "chi-phi-song-dien-nuoc-evn-da-nang"
+]);
+
 function buildCoreSeoUrlList(apartments = [], origin = getEffectiveOrigin()) {
   const urls = new Set([
     `${origin}/`,
@@ -38,15 +59,23 @@ function buildCoreSeoUrlList(apartments = [], origin = getEffectiveOrigin()) {
     urls.add(`${origin}/${lang}/apartments`);
   }
   for (const prop of PROPERTY_TYPE_LANDINGS) {
+    if (prop.filter?.propertyType) {
+      const hasMatch = (apartments || []).some((a) => a?.isVisible !== false && a?.status !== "Hidden" && (a.propertyType || "condo") === prop.filter.propertyType);
+      if (!hasMatch) continue;
+    }
     urls.add(`${origin}/property/${prop.slug}`);
   }
   for (const area of DANANG_SEO_AREAS) {
+    if (!CORE_DISTRICT_AND_HOTSPOT_SLUGS.has(area.slug)) continue;
     urls.add(`${origin}/areas/${area.slug}`);
   }
   for (const bldg of DANANG_SEO_BUILDINGS || []) {
-    urls.add(`${origin}/buildings/${bldg.slug}`);
+    const needle = String(bldg.keywordMatch || "").toLowerCase();
+    const hasMatch = needle && (apartments || []).some((a) => a?.isVisible !== false && a?.status !== "Hidden" && `${a.building || ""} ${a.address || ""} ${a.title?.vi || ""}`.toLowerCase().includes(needle));
+    if (hasMatch) urls.add(`${origin}/buildings/${bldg.slug}`);
   }
   for (const guide of SEO_GUIDE_ARTICLES) {
+    if (!CORE_PILLAR_GUIDE_SLUGS.has(guide.slug)) continue;
     urls.add(`${origin}/guides/${guide.slug}`);
   }
   for (const apt of apartments || []) {

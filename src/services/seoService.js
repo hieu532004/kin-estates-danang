@@ -15,6 +15,37 @@ const {
 const DEFAULT_SITE_URL = "https://www.kinestatesdanang.com";
 const DEFAULT_OG_IMAGE = "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85";
 
+const CORE_DISTRICT_AND_HOTSPOT_SLUGS = new Set([
+  "ngu-hanh-son",
+  "son-tra",
+  "hai-chau",
+  "thanh-khe",
+  "lien-chieu",
+  "hoa-xuan",
+  "an-thuong",
+  "bien-my-khe",
+  "ven-song-han"
+]);
+
+const CORE_PILLAR_GUIDE_SLUGS = new Set([
+  "gia-thue-can-ho-da-nang-2026",
+  "so-sanh-khu-vuc-thue-nha-da-nang",
+  "kinh-nghiem-thue-biet-thu-nha-nguyen-can-da-nang",
+  "huong-dan-thue-can-ho-da-nang-cho-nguoi-nuoc-ngoai",
+  "mua-ban-dau-tu-can-ho-da-nang-2026",
+  "chi-phi-song-dien-nuoc-evn-da-nang"
+]);
+
+const FULL_6LANG_PATHS = new Set([
+  "/",
+  "/apartments",
+  "/areas",
+  "/guides",
+  "/how-to-rent",
+  "/about",
+  "/privacy-policy"
+]);
+
 function getSiteOrigin(req) {
   const envUrl = String(process.env.PUBLIC_SITE_URL || "").trim().replace(/\/+$/, "");
   if (envUrl && /^https?:\/\//i.test(envUrl) && !envUrl.includes(".invalid")) return envUrl;
@@ -374,42 +405,32 @@ function buildAreaSeoMeta(areaObj, lang = "vi") {
   return map[lang] || map.en;
 }
 
-function buildHreflangLinks(origin, cleanPath) {
+function buildHreflangLinks(origin, cleanPath, allowedLangs = SUPPORTED_LANGS) {
+  const langs = Array.isArray(allowedLangs) && allowedLangs.length ? allowedLangs : ["vi", "en"];
   const links = [
-    `<link rel="alternate" hreflang="x-default" href="${escapeHtml(localizedUrl(origin, cleanPath, "vi"))}" />`,
-    `<link rel="alternate" hreflang="vi" href="${escapeHtml(localizedUrl(origin, cleanPath, "vi"))}" />`
+    `<link rel="alternate" hreflang="x-default" href="${escapeHtml(localizedUrl(origin, cleanPath, "vi"))}" />`
   ];
-  for (const l of NON_DEFAULT_LANGS) {
+  for (const l of langs) {
     links.push(`<link rel="alternate" hreflang="${l}" href="${escapeHtml(localizedUrl(origin, cleanPath, l))}" />`);
   }
   return links.join("\n  ");
 }
 
-function buildLocalBusinessSchema(origin, testimonials = [], entityLinks = []) {
-  const reviews = testimonials.slice(0, 6).map((t) => ({
-    "@type": "Review",
-    author: { "@type": "Person", name: t.clientName || "Resident" },
-    reviewRating: {
-      "@type": "Rating",
-      ratingValue: Number(t.rating) || 5,
-      bestRating: 5,
-      worstRating: 1
-    },
-    reviewBody: locVal(t.quote, "vi") || locVal(t.quote, "en")
-  }));
+function buildLocalBusinessSchema(origin, _testimonials = [], entityLinks = []) {
+  const coreAreas = DANANG_SEO_AREAS.filter((a) => CORE_DISTRICT_AND_HOTSPOT_SLUGS.has(a.slug));
 
   return {
     "@context": "https://schema.org",
     "@type": ["Organization", "RealEstateAgent"],
     "@id": `${origin}/#organization`,
     name: "KIN Estates Đà Nẵng",
-    legalName: "KIN Estates Đà Nẵng — Da Nang Private Residences",
+    legalName: "KIN Estates Đà Nẵng (KIN Estates Da Nang)",
     alternateName: [
-      "kinestatesdanang",
       "KIN Estates",
       "KIN Estates Da Nang",
-      "kinestatesdanang.com",
       "KIN Estates Đà Nẵng",
+      "kinestatesdanang",
+      "kinestatesdanang.com",
       "KIN Estates — Da Nang Private Residences"
     ],
     url: `${origin}/`,
@@ -419,13 +440,13 @@ function buildLocalBusinessSchema(origin, testimonials = [], entityLinks = []) {
       width: 512,
       height: 512
     },
-    image: [DEFAULT_OG_IMAGE, `${origin}/img/kin-logo-512.png`],
+    image: [`${origin}/img/kin-logo-512.png`, DEFAULT_OG_IMAGE],
     telephone: "+84-389-711-601",
     priceRange: "7.000.000₫ - 85.000.000₫ / tháng ($300 - $3,500 / month)",
     currenciesAccepted: "VND, USD",
     paymentAccepted: "Cash, Bank Transfer",
     description:
-      "KIN Estates Đà Nẵng (kinestatesdanang · kinestatesdanang.com) chuyên cho thuê và tư vấn mua bán căn hộ chung cư, studio, nhà nguyên căn, penthouse và biệt thự hồ bơi dài hạn tại tất cả 19 khu vực Đà Nẵng. Giá trực tiếp chủ nhà, kiểm định thực tế và hỗ trợ đăng ký tạm trú NA17.",
+      "KIN Estates Đà Nẵng (KIN Estates Da Nang · kinestatesdanang.com) là đơn vị tư vấn cho thuê dài hạn và mua bán căn hộ chung cư, căn hộ dịch vụ, studio, nhà nguyên căn, penthouse & biệt thự hồ bơi tại Đà Nẵng. Giá trực tiếp chủ nhà, kiểm định thực tế và hỗ trợ đăng ký tạm trú NA17.",
     address: {
       "@type": "PostalAddress",
       addressLocality: "Đà Nẵng",
@@ -444,7 +465,7 @@ function buildLocalBusinessSchema(origin, testimonials = [], entityLinks = []) {
     ],
     areaServed: [
       { "@type": "City", name: "Đà Nẵng" },
-      ...DANANG_SEO_AREAS.map((a) => ({
+      ...coreAreas.map((a) => ({
         "@type": "Place",
         name: `${a.vi}, Đà Nẵng`,
         url: `${origin}/areas/${a.slug}`
@@ -455,7 +476,6 @@ function buildLocalBusinessSchema(origin, testimonials = [], entityLinks = []) {
       "Thuê nhà nguyên căn & biệt thự hồ bơi Đà Nẵng",
       "Mua bán & đầu tư căn hộ chung cư Đà Nẵng",
       "Long-term apartments, houses & villas in Da Nang",
-      "The Filmore, The Panoma Sun Cosmo, Hiyori, The Monarchy, Azura",
       "Đăng ký tạm trú NA17 cho người nước ngoài"
     ],
     availableLanguage: ["Vietnamese", "English", "Chinese", "Russian", "Korean", "Japanese"],
@@ -473,19 +493,7 @@ function buildLocalBusinessSchema(origin, testimonials = [], entityLinks = []) {
         "https://wa.me/84389711601",
         ...(Array.isArray(entityLinks) ? entityLinks.filter((u) => /^https?:\/\//i.test(String(u || "").trim())) : [])
       ])
-    ],
-    ...(reviews.length
-      ? {
-          aggregateRating: {
-            "@type": "AggregateRating",
-            ratingValue: "5.0",
-            reviewCount: String(reviews.length),
-            bestRating: "5",
-            worstRating: "1"
-          },
-          review: reviews
-        }
-      : {})
+    ]
   };
 }
 
@@ -495,7 +503,7 @@ function buildWebsiteSchema(origin) {
     "@type": "WebSite",
     "@id": `${origin}/#website`,
     name: "KIN Estates Đà Nẵng",
-    alternateName: ["kinestatesdanang", "KIN Estates", "KIN Estates Da Nang", "kinestatesdanang.com"],
+    alternateName: ["KIN Estates Da Nang", "KIN Estates", "kinestatesdanang", "kinestatesdanang.com"],
     url: `${origin}/`,
     publisher: { "@id": `${origin}/#organization` },
     inLanguage: SUPPORTED_LANGS,
@@ -723,7 +731,7 @@ function buildItemListSchema(origin, apartments, lang = "vi", listTitle = "") {
 }
 
 function filterApartmentsForArea(apartments, areaObj) {
-  if (!areaObj) return apartments || [];
+  if (!areaObj) return [];
   const fold = (v) =>
     String(v || "")
       .normalize("NFD")
@@ -732,16 +740,43 @@ function filterApartmentsForArea(apartments, areaObj) {
       .toLowerCase();
   const targetVi = fold(areaObj.vi);
   const targetEn = fold(areaObj.en);
+  const slug = String(areaObj.slug || "").toLowerCase();
+  const landmarkAlias =
+    slug === "an-thuong"
+      ? "an-thuong"
+      : slug === "bien-my-khe"
+        ? "my-khe-beach"
+        : slug === "ven-song-han"
+          ? "han-river"
+          : slug === "nam-viet-a" || slug === "fpt-city-hoa-hai"
+            ? "nam-viet-a-fpt"
+            : "";
+
   return (apartments || []).filter((a) => {
+    if (a?.isVisible === false || a?.status === "Hidden") return false;
+    if (landmarkAlias && Array.isArray(a.nearbyLandmarks) && a.nearbyLandmarks.includes(landmarkAlias)) {
+      return true;
+    }
     const hay = fold(`${a.areaName || ""} ${a.district || ""} ${a.address || ""} ${locVal(a.title, "vi")} ${locVal(a.title, "en")}`);
+    if (slug === "an-thuong") return /\ban\s*thuong\b/i.test(hay);
     return hay.includes(targetVi) || hay.includes(targetEn);
   });
 }
 
+function filterApartmentsForBuilding(apartments, bldgObj) {
+  if (!bldgObj?.keywordMatch) return [];
+  const needle = String(bldgObj.keywordMatch).toLowerCase();
+  return (apartments || []).filter((a) => {
+    if (a?.isVisible === false || a?.status === "Hidden") return false;
+    return `${a.building || ""} ${a.address || ""} ${locVal(a.title, "vi")} ${locVal(a.title, "en")}`.toLowerCase().includes(needle);
+  });
+}
+
 function filterApartmentsForPropLanding(apartments, propObj) {
-  if (!propObj?.filter) return apartments || [];
+  if (!propObj?.filter) return [];
   const f = propObj.filter;
-  const list = (apartments || []).filter((a) => {
+  return (apartments || []).filter((a) => {
+    if (a?.isVisible === false || a?.status === "Hidden") return false;
     if (f.propertyType && (a.propertyType || "condo") !== f.propertyType) return false;
     if (f.bedrooms) {
       const br = Number(f.bedrooms);
@@ -755,7 +790,6 @@ function filterApartmentsForPropLanding(apartments, propObj) {
     }
     return true;
   });
-  return list.length ? list : apartments || [];
 }
 
 function propTypeSeoPhrase(propertyType, lang = "vi") {
@@ -797,7 +831,13 @@ function buildPageSeoHead({ origin, pathname, lang = "vi", apartment = null, apa
   let ogType = "website";
   const schemas = [buildLocalBusinessSchema(origin, about?.testimonials || [], about?.entityLinks || []), buildWebsiteSchema(origin)];
 
+  let shouldIndex = true;
+  let allowedHreflangLangs = FULL_6LANG_PATHS.has(cleanPath) ? SUPPORTED_LANGS : ["vi", "en"];
+
   if (apartment) {
+    if (apartment.isVisible === false || apartment.status === "Hidden" || !["vi", "en"].includes(effectiveLang)) {
+      shouldIndex = false;
+    }
     const rawTitle = locVal(apartment.title, effectiveLang) || apartment.code;
     const matchedArea = findAreaByName(`${apartment.areaName || ""} ${apartment.district || ""} ${rawTitle}`);
     const areaDisplay =
@@ -833,21 +873,6 @@ function buildPageSeoHead({ origin, pathname, lang = "vi", apartment = null, apa
         ? `${typeLead} tại ${areaDisplay}, Đà Nẵng (${specs}, giá ${priceShort}) ✓ ${noteSnippet.slice(0, 84).trim()} ✓ Giá trực tiếp chủ nhà, KIN Estates →`
         : `${typeLead} in ${areaDisplay}, Da Nang (${specs}, ${priceShort}) ✓ ${noteSnippet.slice(0, 84).trim()} ✓ Direct owner pricing by KIN Estates →`;
 
-    keywords = [
-      rawTitle,
-      apartment.building || "",
-      `${typeLead.toLowerCase()} ${matchedArea?.vi || apartment.areaName || "Đà Nẵng"} Đà Nẵng`,
-      `thuê căn hộ ${matchedArea?.vi || apartment.areaName || "Đà Nẵng"} Đà Nẵng`,
-      `cho thuê nhà nguyên căn ${matchedArea?.vi || "Đà Nẵng"} Đà Nẵng`,
-      apartment.bedrooms ? `thuê nhà ${apartment.bedrooms} phòng ngủ Đà Nẵng` : "",
-      `apartment house villa for rent ${matchedArea?.en || "Da Nang"}`,
-      apartment.code,
-      "KIN Estates Đà Nẵng",
-      "kinestatesdanang"
-    ]
-      .filter(Boolean)
-      .join(", ");
-
     ogImage = apartment.images?.[0]
       ? buildSeoPhotoUrl(origin, apartment.images[0], apartment, 0)
       : pickFeaturedSiteOgImage(origin, apartments, about);
@@ -857,11 +882,9 @@ function buildPageSeoHead({ origin, pathname, lang = "vi", apartment = null, apa
   } else if (bldgObj) {
     title = effectiveLang === "vi" ? `${bldgObj.h1Vi} | KIN Estates` : `${bldgObj.h1En} | KIN Estates`;
     description = effectiveLang === "vi" ? bldgObj.descVi : bldgObj.descEn;
-    keywords = `${bldgObj.keywordsVi}, ${bldgObj.name}, KIN Estates Đà Nẵng, kinestatesdanang`;
     ogImageAlt = title;
-    const bldgUnits = (apartments || []).filter((a) =>
-      `${a.building || ""} ${a.areaName || ""} ${locVal(a.title, "vi")}`.toLowerCase().includes(bldgObj.keywordMatch.toLowerCase())
-    );
+    const bldgUnits = filterApartmentsForBuilding(apartments, bldgObj);
+    shouldIndex = bldgUnits.length > 0 && ["vi", "en"].includes(effectiveLang);
     schemas.push(
       {
         "@context": "https://schema.org",
@@ -879,33 +902,32 @@ function buildPageSeoHead({ origin, pathname, lang = "vi", apartment = null, apa
       },
       buildBreadcrumbSchema([
         { name: "KIN Estates Đà Nẵng", url: localizedUrl(origin, "/", effectiveLang) },
-        { name: effectiveLang === "vi" ? "Tòa nhà & Dự án Đà Nẵng" : "Da Nang Buildings", url: localizedUrl(origin, "/guides", effectiveLang) },
+        { name: effectiveLang === "vi" ? "Tòa nhà & Dự án Đà Nẵng" : "Da Nang Buildings", url: localizedUrl(origin, "/apartments", effectiveLang) },
         { name: bldgObj.name, url: canonicalUrl }
       ]),
-      buildItemListSchema(origin, bldgUnits.length ? bldgUnits : apartments, effectiveLang, bldgObj.name),
-      buildFaqSchema(effectiveLang)
+      ...(bldgUnits.length ? [buildItemListSchema(origin, bldgUnits, effectiveLang, bldgObj.name)] : [])
     );
   } else if (propObj) {
     title = propObj.titles[effectiveLang] || propObj.titles.en || propObj.titles.vi;
     description = propObj.descriptions[effectiveLang] || propObj.descriptions.en || propObj.descriptions.vi;
-    keywords = `${propObj.keywords[effectiveLang] || propObj.keywords.vi}, KIN Estates Đà Nẵng, kinestatesdanang`;
     ogImageAlt = title;
     const propUnits = filterApartmentsForPropLanding(apartments, propObj);
+    const isServicePage = !propObj.filter;
+    shouldIndex = (propUnits.length > 0 || isServicePage) && ["vi", "en"].includes(effectiveLang);
     schemas.push(
       buildBreadcrumbSchema([
         { name: "KIN Estates Đà Nẵng", url: localizedUrl(origin, "/", effectiveLang) },
         { name: effectiveLang === "vi" ? "Danh mục BĐS Đà Nẵng" : "Da Nang Properties", url: localizedUrl(origin, "/apartments", effectiveLang) },
         { name: title.split("|")[0].trim(), url: canonicalUrl }
       ]),
-      buildItemListSchema(origin, propUnits, effectiveLang, title.split("|")[0].trim()),
-      buildFaqSchema(effectiveLang)
+      ...(propUnits.length ? [buildItemListSchema(origin, propUnits, effectiveLang, title.split("|")[0].trim())] : [])
     );
   } else if (guideObj) {
     title = guideObj.titles[effectiveLang] || guideObj.titles.en || guideObj.titles.vi;
     description = guideObj.descriptions[effectiveLang] || guideObj.descriptions.en || guideObj.descriptions.vi;
-    keywords = `${guideObj.keywords}, KIN Estates Đà Nẵng, kinestatesdanang`;
     ogImageAlt = title;
     ogType = "article";
+    shouldIndex = CORE_PILLAR_GUIDE_SLUGS.has(guideObj.slug) && ["vi", "en"].includes(effectiveLang);
     schemas.push(
       {
         "@context": "https://schema.org",
@@ -924,36 +946,39 @@ function buildPageSeoHead({ origin, pathname, lang = "vi", apartment = null, apa
         { name: "KIN Estates Đà Nẵng", url: localizedUrl(origin, "/", effectiveLang) },
         { name: effectiveLang === "vi" ? "Cẩm nang & Bảng giá" : "Da Nang Guides", url: localizedUrl(origin, "/guides", effectiveLang) },
         { name: title.split("|")[0].trim(), url: canonicalUrl }
-      ]),
-      buildFaqSchema(effectiveLang)
+      ])
     );
   } else if (areaObj) {
     const meta = buildAreaSeoMeta(areaObj, effectiveLang);
     title = meta.title;
     description = meta.description;
-    keywords = meta.keywords;
     ogImageAlt = title;
     const areaUnits = filterApartmentsForArea(apartments, areaObj);
+    shouldIndex = (areaUnits.length > 0 || CORE_DISTRICT_AND_HOTSPOT_SLUGS.has(areaObj.slug)) && ["vi", "en"].includes(effectiveLang);
     schemas.push(
       buildBreadcrumbSchema([
         { name: "KIN Estates Đà Nẵng", url: localizedUrl(origin, "/", effectiveLang) },
         { name: effectiveLang === "vi" ? "Khu vực Đà Nẵng" : "Da Nang Neighborhoods", url: localizedUrl(origin, "/areas", effectiveLang) },
         { name: effectiveLang === "vi" ? `Thuê căn hộ ${areaObj.vi}` : `${areaObj.en} Rentals`, url: canonicalUrl }
       ]),
-      buildItemListSchema(
-        origin,
-        areaUnits.length ? areaUnits : apartments,
-        effectiveLang,
-        effectiveLang === "vi" ? `Căn hộ & Nhà cho thuê tại ${areaObj.vi}, Đà Nẵng` : `Apartments & Villas in ${areaObj.en}, Da Nang`
-      ),
-      buildFaqSchema(effectiveLang)
+      ...(areaUnits.length
+        ? [
+            buildItemListSchema(
+              origin,
+              areaUnits,
+              effectiveLang,
+              effectiveLang === "vi" ? `Căn hộ & Nhà cho thuê tại ${areaObj.vi}, Đà Nẵng` : `Apartments & Villas in ${areaObj.en}, Da Nang`
+            )
+          ]
+        : [])
     );
   } else {
+    const isKnownCoreRoute = Boolean(ROUTE_META[cleanPath]);
+    if (!isKnownCoreRoute) shouldIndex = false;
     const routePack = ROUTE_META[cleanPath] || ROUTE_META["/"];
     const meta = routePack[effectiveLang] || routePack.en || routePack.vi;
     title = meta.title;
     description = meta.description;
-    keywords = meta.keywords;
     ogImageAlt = title;
 
     if (cleanPath === "/") {
@@ -970,7 +995,7 @@ function buildPageSeoHead({ origin, pathname, lang = "vi", apartment = null, apa
     if (cleanPath === "/" || cleanPath === "/apartments") {
       schemas.push(buildItemListSchema(origin, apartments, effectiveLang));
     }
-    if (cleanPath === "/" || cleanPath === "/how-to-rent" || cleanPath === "/guides") {
+    if (cleanPath === "/" || cleanPath === "/how-to-rent") {
       schemas.push(buildFaqSchema(effectiveLang));
     }
   }
@@ -986,11 +1011,14 @@ function buildPageSeoHead({ origin, pathname, lang = "vi", apartment = null, apa
     .map((s) => `<script type="application/ld+json">${JSON.stringify(s).replace(/</g, "\\u003c")}</script>`)
     .join("\n  ");
 
+  const robotsDirective = shouldIndex
+    ? "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    : "noindex, follow";
+
   const seoBlock = [
     `<title>${escapeHtml(title)}</title>`,
     `<meta name="description" content="${escapeHtml(description)}" />`,
-    `<meta name="keywords" content="${escapeHtml(keywords)}" />`,
-    `<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />`,
+    `<meta name="robots" content="${robotsDirective}" />`,
     `<meta name="author" content="KIN Estates Đà Nẵng (kinestatesdanang.com)" />`,
     `<meta name="application-name" content="KIN Estates Đà Nẵng" />`,
     `<meta name="geo.region" content="VN-DN" />`,
@@ -999,7 +1027,7 @@ function buildPageSeoHead({ origin, pathname, lang = "vi", apartment = null, apa
     `<meta name="ICBM" content="16.0544, 108.2022" />`,
     `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`,
     `<link rel="alternate" type="application/rss+xml" title="KIN Estates Đà Nẵng — Kho BĐS Mới Nhất" href="${escapeHtml(origin)}/rss.xml" />`,
-    buildHreflangLinks(origin, cleanPath),
+    ...(shouldIndex ? [buildHreflangLinks(origin, cleanPath, allowedHreflangLangs)] : []),
     `<meta property="og:type" content="${ogType}" />`,
     `<meta property="og:site_name" content="KIN Estates Đà Nẵng" />`,
     `<meta property="og:locale" content="${currentOgLocale}" />`,
@@ -1034,25 +1062,29 @@ function buildSsrRootMarkup({ origin, pathname, lang = "vi", apartment = null, a
   const guideMatch = cleanPath.match(/^\/guides\/([a-z0-9-]+)$/i);
   const guideObj = guideMatch ? findGuideArticleBySlug(guideMatch[1]) : null;
 
-  const areaNavLinks = DANANG_SEO_AREAS.map(
-    (a) => `<a href="${escapeHtml(localizedUrl(origin, `/areas/${a.slug}`, effectiveLang))}">${escapeHtml(effectiveLang === "vi" ? `Thuê căn hộ ${a.vi}` : `${a.en} Rentals`)}</a>`
-  ).join(" · ");
+  const coreAreas = DANANG_SEO_AREAS.filter((a) => CORE_DISTRICT_AND_HOTSPOT_SLUGS.has(a.slug));
+  const areaNavLinks = coreAreas
+    .map(
+      (a) =>
+        `<a href="${escapeHtml(localizedUrl(origin, `/areas/${a.slug}`, effectiveLang === "vi" ? "vi" : "en"))}">${escapeHtml(
+          effectiveLang === "vi" ? `Thuê nhà ${a.vi}` : `${a.en} Rentals`
+        )}</a>`
+    )
+    .join(" · ");
 
-  const bldgNavLinks = DANANG_SEO_BUILDINGS.map(
-    (b) => `<a href="${escapeHtml(localizedUrl(origin, `/buildings/${b.slug}`, effectiveLang))}">${escapeHtml(b.name)}</a>`
-  ).join(" · ");
+  const coreGuides = SEO_GUIDE_ARTICLES.filter((g) => CORE_PILLAR_GUIDE_SLUGS.has(g.slug));
+  const guideNavLinks = coreGuides
+    .map(
+      (g) =>
+        `<li><a href="${escapeHtml(localizedUrl(origin, `/guides/${g.slug}`, effectiveLang === "vi" ? "vi" : "en"))}">${escapeHtml(
+          (g.titles[effectiveLang] || g.titles.en).split("|")[0].trim()
+        )}</a></li>`
+    )
+    .join("");
 
-  const propNavLinks = PROPERTY_TYPE_LANDINGS.map(
-    (p) => `<a href="${escapeHtml(localizedUrl(origin, `/property/${p.slug}`, effectiveLang))}">${escapeHtml((p.titles[effectiveLang] || p.titles.en).split("|")[0].trim())}</a>`
-  ).join(" · ");
-
-  const guideNavLinks = SEO_GUIDE_ARTICLES.map(
-    (g) => `<li><a href="${escapeHtml(localizedUrl(origin, `/guides/${g.slug}`, effectiveLang))}">${escapeHtml((g.titles[effectiveLang] || g.titles.en).split("|")[0].trim())}</a></li>`
-  ).join("");
-
-  const langNavLinks = SUPPORTED_LANGS.map(
-    (l) => `<a href="${escapeHtml(localizedUrl(origin, cleanPath, l))}">${l.toUpperCase()}</a>`
-  ).join(" · ");
+  const langNavLinks = (FULL_6LANG_PATHS.has(cleanPath) ? SUPPORTED_LANGS : ["vi", "en"])
+    .map((l) => `<a href="${escapeHtml(localizedUrl(origin, cleanPath, l))}">${l.toUpperCase()}</a>`)
+    .join(" · ");
 
   if (guideObj) {
     const secs = guideObj.sections[effectiveLang] || guideObj.sections.en || guideObj.sections.vi;
@@ -1062,8 +1094,7 @@ function buildSsrRootMarkup({ origin, pathname, lang = "vi", apartment = null, a
       `<main style="max-width:960px;margin:24px auto;padding:0 16px;font-family:sans-serif;color:#14191f">` +
       `<nav><a href="${escapeHtml(localizedUrl(origin, "/", effectiveLang))}">KIN Estates Đà Nẵng</a> / <a href="${escapeHtml(localizedUrl(origin, "/guides", effectiveLang))}">${effectiveLang === "vi" ? "Cẩm nang & Bảng giá" : "Guides"}</a></nav>` +
       `<article><h1>${escapeHtml(h1)}</h1>${secHtml}</article>` +
-      `<section><h2>${effectiveLang === "vi" ? "Danh mục bất động sản Đà Nẵng" : "Explore Da Nang Properties"}</h2><p>${propNavLinks}</p></section>` +
-      `<section><h2>${effectiveLang === "vi" ? "19 Khu vực Đà Nẵng" : "19 Da Nang Neighborhoods"}</h2><p>${areaNavLinks}</p></section>` +
+      `<section><h2>${effectiveLang === "vi" ? "Khu vực trọng điểm Đà Nẵng" : "Key Da Nang Districts"}</h2><p>${areaNavLinks}</p></section>` +
       `</main>`
     );
   }
@@ -1100,7 +1131,7 @@ function buildSsrRootMarkup({ origin, pathname, lang = "vi", apartment = null, a
         relatedUnits
           .map((r) => {
             const rt = locVal(r.title, effectiveLang) || r.code;
-            const rUrl = localizedUrl(origin, `/apartments/${encodeURIComponent(r.code)}`, effectiveLang);
+            const rUrl = localizedUrl(origin, `/apartments/${encodeURIComponent(r.code)}`, effectiveLang === "vi" ? "vi" : "en");
             const rImg = r.images?.[0] ? buildSeoPhotoUrl(origin, r.images[0], r, 0) : "";
             const rVnd = r.priceVnd ? `${(Number(r.priceVnd) / 1_000_000).toFixed(1).replace(/\.0$/, "")}tr/tháng` : `$${r.priceUsd}/mo`;
             return `<li><a href="${escapeHtml(rUrl)}">${rImg ? `<img src="${escapeHtml(rImg)}" alt="${escapeHtml(rt)}" width="320" height="214" loading="lazy" /> ` : ""}${escapeHtml(rt)} (${escapeHtml(rVnd)})</a></li>`;
@@ -1110,8 +1141,8 @@ function buildSsrRootMarkup({ origin, pathname, lang = "vi", apartment = null, a
       : "";
     return (
       `<main style="max-width:960px;margin:24px auto;padding:0 16px;font-family:sans-serif;color:#14191f">` +
-      `<nav aria-label="Breadcrumb"><a href="${escapeHtml(localizedUrl(origin, "/", effectiveLang))}">KIN Estates Đà Nẵng (kinestatesdanang)</a> / <a href="${escapeHtml(localizedUrl(origin, "/apartments", effectiveLang))}">${effectiveLang === "vi" ? "Cho thuê BĐS Đà Nẵng" : "Da Nang Residences"}</a>` +
-      (matchedArea ? ` / <a href="${escapeHtml(localizedUrl(origin, `/areas/${matchedArea.slug}`, effectiveLang))}">${escapeHtml(effectiveLang === "vi" ? `Thuê nhà ${matchedArea.vi}` : matchedArea.en)}</a>` : "") +
+      `<nav aria-label="Breadcrumb"><a href="${escapeHtml(localizedUrl(origin, "/", effectiveLang))}">KIN Estates Đà Nẵng</a> / <a href="${escapeHtml(localizedUrl(origin, "/apartments", effectiveLang))}">${effectiveLang === "vi" ? "Cho thuê BĐS Đà Nẵng" : "Da Nang Residences"}</a>` +
+      (matchedArea ? ` / <a href="${escapeHtml(localizedUrl(origin, `/areas/${matchedArea.slug}`, effectiveLang === "vi" ? "vi" : "en"))}">${escapeHtml(effectiveLang === "vi" ? `Thuê nhà ${matchedArea.vi}` : matchedArea.en)}</a>` : "") +
       `</nav>` +
       `<article>` +
       `<h1>${escapeHtml(t)} — ${escapeHtml(effectiveLang === "vi" ? `${typePhrase} ${areaDisplay}, Đà Nẵng` : `${typePhrase} in ${areaDisplay}, Da Nang`)}</h1>` +
@@ -1119,30 +1150,30 @@ function buildSsrRootMarkup({ origin, pathname, lang = "vi", apartment = null, a
       `<p>${escapeHtml(apartment.address || apartment.building || "Đà Nẵng, Việt Nam")}</p>` +
       `<p>${escapeHtml(desc)}</p>` +
       (galleryHtml ? `<section><h2>${effectiveLang === "vi" ? "Hình ảnh thực tế bất động sản" : "Verified Property Photos"}</h2>${galleryHtml}</section>` : "") +
-      `<p><strong>KIN Estates Đà Nẵng (kinestatesdanang · kinestatesdanang.com)</strong>: Zalo / WhatsApp +84 389 711 601 · Telegram @KIN_Estates.</p>` +
+      `<p><strong>KIN Estates Đà Nẵng (KIN Estates Da Nang · kinestatesdanang.com)</strong>: Zalo / WhatsApp +84 389 711 601 · Telegram @KIN_Estates.</p>` +
       `</article>` +
       relatedHtml +
-      `<footer><p>${propNavLinks}</p><p>${areaNavLinks}</p></footer>` +
       `</main>`
     );
   }
 
   const avail = (apartments || []).filter((a) => a.status === "Available" && a.isVisible !== false);
+  const isFilteredHub = Boolean(bldgObj || areaObj || (propObj && propObj.filter));
   const displayUnits = bldgObj
-    ? avail.filter((a) => `${a.building || ""} ${a.areaName || ""} ${locVal(a.title, "vi")}`.toLowerCase().includes(bldgObj.keywordMatch.toLowerCase()))
+    ? filterApartmentsForBuilding(avail, bldgObj)
     : areaObj
       ? filterApartmentsForArea(avail, areaObj)
       : propObj
         ? filterApartmentsForPropLanding(avail, propObj)
         : avail;
-  const unitsToRender = (displayUnits.length ? displayUnits : avail).slice(0, 24);
+  const unitsToRender = (isFilteredHub ? displayUnits : avail).slice(0, 24);
 
   const aptLinks = unitsToRender
     .map((a, idx) => {
       const t = locVal(a.title, effectiveLang) || a.code;
       const vndTr = a.priceVnd ? `${(Number(a.priceVnd) / 1_000_000).toFixed(1).replace(/\.0$/, "")}tr/tháng` : "";
       const pLabel = effectiveLang === "vi" && vndTr ? vndTr : `$${escapeHtml(a.priceUsd)}/mo`;
-      const aptUrl = localizedUrl(origin, `/apartments/${encodeURIComponent(a.code)}`, effectiveLang);
+      const aptUrl = localizedUrl(origin, `/apartments/${encodeURIComponent(a.code)}`, effectiveLang === "vi" ? "vi" : "en");
       const coverUrl = a.images?.[0] ? buildSeoPhotoUrl(origin, a.images[0], a, 0) : "";
       const imgAlt = `${t} — ${a.areaName || "Đà Nẵng"} (${pLabel}) | KIN Estates Đà Nẵng`;
       return (
@@ -1177,21 +1208,29 @@ function buildSsrRootMarkup({ origin, pathname, lang = "vi", apartment = null, a
   return (
     `<main style="max-width:1040px;margin:24px auto;padding:0 16px;font-family:sans-serif;color:#14191f">` +
     `<header><nav>` +
-    `<a href="${escapeHtml(localizedUrl(origin, "/", effectiveLang))}">KIN Estates Đà Nẵng (kinestatesdanang)</a> · ` +
+    `<a href="${escapeHtml(localizedUrl(origin, "/", effectiveLang))}">KIN Estates Đà Nẵng</a> · ` +
     `<a href="${escapeHtml(localizedUrl(origin, "/apartments", effectiveLang))}">${effectiveLang === "vi" ? "Căn hộ & Biệt thự" : "Residences"}</a> · ` +
-    `<a href="${escapeHtml(localizedUrl(origin, "/areas", effectiveLang))}">${effectiveLang === "vi" ? "19 Khu vực" : "19 Areas"}</a> · ` +
+    `<a href="${escapeHtml(localizedUrl(origin, "/areas", effectiveLang))}">${effectiveLang === "vi" ? "Khu vực Đà Nẵng" : "Da Nang Areas"}</a> · ` +
     `<a href="${escapeHtml(localizedUrl(origin, "/guides", effectiveLang))}">${effectiveLang === "vi" ? "Cẩm nang & Bảng giá" : "Guides"}</a> · ` +
     `<a href="${escapeHtml(localizedUrl(origin, "/how-to-rent", effectiveLang))}">${effectiveLang === "vi" ? "Quy trình & NA17" : "How to Rent"}</a> · ` +
-    `<a href="${escapeHtml(localizedUrl(origin, "/about", effectiveLang))}">${effectiveLang === "vi" ? "Về KIN Estates" : "About"}</a> | ${langNavLinks}` +
+    `<a href="${escapeHtml(localizedUrl(origin, "/about", effectiveLang))}">${effectiveLang === "vi" ? "Về KIN Estates" : "About KIN Estates"}</a> | ${langNavLinks}` +
     `</nav></header>` +
     `<h1>${escapeHtml(heading)}</h1>` +
     bldgIntroHtml +
-    `<p><strong>KIN Estates Đà Nẵng (kinestatesdanang · kinestatesdanang.com)</strong> — ${escapeHtml(effectiveLang === "vi" ? "Đơn vị chuyên cho thuê dài hạn (3–12+ tháng) & tư vấn mua bán căn hộ chung cư, căn hộ dịch vụ, studio, nhà nguyên căn, penthouse và biệt thự hồ bơi tại 19 khu vực Đà Nẵng. Giá trực tiếp chủ nhà, dẫn xem thực tế & hỗ trợ đăng ký tạm trú NA17. Hotline Zalo/WhatsApp: 0389 711 601 · Telegram: @KIN_Estates." : "Premier long-term apartment, house, pool villa rental & real estate buying advisory across all 19 districts of Da Nang, Vietnam (kinestatesdanang · kinestatesdanang.com). Direct owner pricing, verified inspections & Form NA17 residence registration. WhatsApp/Zalo: +84 389 711 601 · Telegram: @KIN_Estates.")}</p>` +
-    (aptLinks ? `<section><h2>${escapeHtml(effectiveLang === "vi" ? "Căn hộ, Nhà nguyên căn & Biệt thự đang trống tại Đà Nẵng" : "Available Residences in Da Nang")}</h2><ul>${aptLinks}</ul></section>` : "") +
-    `<section><h2>${escapeHtml(effectiveLang === "vi" ? "16 Tòa chung cư & Khu biệt thự biểu tượng Đà Nẵng" : "16 Iconic Da Nang Towers & Villa Compounds")}</h2><p>${bldgNavLinks}</p></section>` +
-    `<section><h2>${escapeHtml(effectiveLang === "vi" ? "Tìm theo loại hình (Thuê & Mua bán)" : "Browse by Property Type (Rent & Buy)")}</h2><p>${propNavLinks}</p></section>` +
-    `<section><h2>${escapeHtml(effectiveLang === "vi" ? "Tìm theo 19 khu vực Đà Nẵng" : "Browse 19 Da Nang Neighborhoods")}</h2><p>${areaNavLinks}</p></section>` +
-    `<section><h2>${escapeHtml(effectiveLang === "vi" ? "Hệ thống Cẩm nang & Bảng giá BĐS Đà Nẵng 2026" : "Da Nang Real Estate & Rental Guides 2026")}</h2><ul>${guideNavLinks}</ul></section>` +
+    `<p><strong>KIN Estates Đà Nẵng (KIN Estates Da Nang · kinestatesdanang.com)</strong> — ${escapeHtml(
+      effectiveLang === "vi"
+        ? "Đơn vị chuyên cho thuê dài hạn (3–12+ tháng) & tư vấn mua bán căn hộ chung cư, căn hộ dịch vụ, studio, nhà nguyên căn, penthouse và biệt thự hồ bơi tại 6 quận trung tâm & ven biển Đà Nẵng. Giá trực tiếp chủ nhà, dẫn xem thực tế & hỗ trợ đăng ký tạm trú NA17. Hotline Zalo/WhatsApp: 0389 711 601 · Telegram: @KIN_Estates."
+        : "KIN Estates Da Nang (kinestatesdanang.com) is an independent real estate agency & verified long-term rental platform in Da Nang, Vietnam — curating apartments, condos, studios, whole houses, penthouses & pool villas across Ngu Hanh Son, Son Tra, Hai Chau, Thanh Khe, Lien Chieu & Hoa Xuan. Direct owner pricing & Form NA17 registration. WhatsApp/Zalo: +84 389 711 601 · Telegram: @KIN_Estates."
+    )}</p>` +
+    (aptLinks
+      ? `<section><h2>${escapeHtml(effectiveLang === "vi" ? "Căn hộ, Nhà nguyên căn & Biệt thự đang trống tại Đà Nẵng" : "Available Residences in Da Nang")}</h2><ul>${aptLinks}</ul></section>`
+      : `<p>${escapeHtml(effectiveLang === "vi" ? "Liên hệ trực tiếp Zalo/WhatsApp 0389 711 601 để nhận giỏ hàng mới nhất theo yêu cầu." : "Contact WhatsApp/Zalo +84 389 711 601 for the latest off-market availability matching your criteria.")}</p>`) +
+    (cleanPath === "/" || cleanPath === "/areas"
+      ? `<section><h2>${escapeHtml(effectiveLang === "vi" ? "Các quận & khu vực trọng điểm Đà Nẵng" : "Core Da Nang Districts & Coastal Areas")}</h2><p>${areaNavLinks}</p></section>`
+      : "") +
+    (cleanPath === "/guides"
+      ? `<section><h2>${escapeHtml(effectiveLang === "vi" ? "Cẩm nang thuê nhà & bảng giá Đà Nẵng 2026" : "Da Nang Rental & Price Guides 2026")}</h2><ul>${guideNavLinks}</ul></section>`
+      : "") +
     `</main>`
   );
 }
@@ -1321,21 +1360,20 @@ function generateImageSitemapXml(origin, apartments = [], about = null) {
 function generateSitemapXml(origin, apartments = []) {
   const today = new Date().toISOString().slice(0, 10);
 
-  const altLinks = (cleanPath) => {
+  const altLinks = (cleanPath, langs = ["vi", "en"]) => {
     const rows = [
-      `    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(localizedUrl(origin, cleanPath, "vi"))}" />`,
-      `    <xhtml:link rel="alternate" hreflang="vi" href="${escapeXml(localizedUrl(origin, cleanPath, "vi"))}" />`
+      `    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(localizedUrl(origin, cleanPath, "vi"))}" />`
     ];
-    for (const l of NON_DEFAULT_LANGS) {
+    for (const l of langs) {
       rows.push(`    <xhtml:link rel="alternate" hreflang="${l}" href="${escapeXml(localizedUrl(origin, cleanPath, l))}" />`);
     }
     return rows.join("\n");
   };
 
   const urlBlocks = [];
-  const pushUrl = (loc, cleanPath, priority, changefreq, lastmod = today, extra = "") => {
+  const pushUrl = (loc, cleanPath, priority, changefreq, lastmod = today, extra = "", langs = ["vi", "en"]) => {
     urlBlocks.push(
-      `  <url>\n    <loc>${escapeXml(loc)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n${altLinks(cleanPath)}${extra}\n  </url>`
+      `  <url>\n    <loc>${escapeXml(loc)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n${altLinks(cleanPath, langs)}${extra}\n  </url>`
     );
   };
 
@@ -1350,59 +1388,63 @@ function generateSitemapXml(origin, apartments = []) {
     .map((a) => buildSitemapImageTag(origin, a.images[0], a, 0))
     .join("");
 
-  // 1. Core Pages (Vietnamese Default — with Featured Real Property Images attached to / and /apartments)
+  // 1. Core Pages (Vietnamese Default — 6-language hreflang)
   const staticPages = [
     { path: "/", priority: "1.0", changefreq: "daily", extra: featuredHomeImgs },
     { path: "/apartments", priority: "0.95", changefreq: "daily", extra: featuredHomeImgs },
     { path: "/areas", priority: "0.90", changefreq: "weekly", extra: "" },
     { path: "/guides", priority: "0.90", changefreq: "weekly", extra: "" },
     { path: "/how-to-rent", priority: "0.85", changefreq: "monthly", extra: "" },
-    { path: "/about", priority: "0.82", changefreq: "weekly", extra: "" },
+    { path: "/about", priority: "0.85", changefreq: "weekly", extra: "" },
     { path: "/privacy-policy", priority: "0.40", changefreq: "yearly", extra: "" }
   ];
   for (const page of staticPages) {
-    pushUrl(localizedUrl(origin, page.path, "vi"), page.path, page.priority, page.changefreq, today, page.extra);
+    pushUrl(localizedUrl(origin, page.path, "vi"), page.path, page.priority, page.changefreq, today, page.extra, SUPPORTED_LANGS);
   }
 
-  // 2. International Localized Hub Pages (/en, /ko, /zh, /ru, /ja + core hubs)
+  // 2. International Core Hub Pages (/en, /ko, /zh, /ru, /ja)
   for (const l of NON_DEFAULT_LANGS) {
-    pushUrl(localizedUrl(origin, "/", l), "/", "0.95", "daily");
-    pushUrl(localizedUrl(origin, "/apartments", l), "/apartments", "0.90", "daily");
-    pushUrl(localizedUrl(origin, "/areas", l), "/areas", "0.85", "weekly");
-    pushUrl(localizedUrl(origin, "/guides", l), "/guides", "0.85", "weekly");
-    pushUrl(localizedUrl(origin, "/how-to-rent", l), "/how-to-rent", "0.82", "monthly");
-    pushUrl(localizedUrl(origin, "/about", l), "/about", "0.80", "weekly");
+    pushUrl(localizedUrl(origin, "/", l), "/", "0.95", "daily", today, "", SUPPORTED_LANGS);
+    pushUrl(localizedUrl(origin, "/apartments", l), "/apartments", "0.90", "daily", today, "", SUPPORTED_LANGS);
+    pushUrl(localizedUrl(origin, "/areas", l), "/areas", "0.84", "weekly", today, "", SUPPORTED_LANGS);
+    pushUrl(localizedUrl(origin, "/guides", l), "/guides", "0.84", "weekly", today, "", SUPPORTED_LANGS);
+    pushUrl(localizedUrl(origin, "/how-to-rent", l), "/how-to-rent", "0.80", "monthly", today, "", SUPPORTED_LANGS);
+    pushUrl(localizedUrl(origin, "/about", l), "/about", "0.82", "weekly", today, "", SUPPORTED_LANGS);
   }
 
-  // 3. 14 Property Type & Buy/Rent Landing Pages (/property/:slug + /en + /ko)
+  // 3. Property Type & Service Pages — ONLY those with real inventory or core Buy/Consign service
   for (const prop of PROPERTY_TYPE_LANDINGS) {
+    const propUnits = filterApartmentsForPropLanding(apartments, prop);
+    if (!propUnits.length && prop.filter) continue;
     const p = `/property/${prop.slug}`;
-    pushUrl(localizedUrl(origin, p, "vi"), p, "0.94", "daily");
-    pushUrl(localizedUrl(origin, p, "en"), p, "0.88", "daily");
-    pushUrl(localizedUrl(origin, p, "ko"), p, "0.86", "daily");
+    pushUrl(localizedUrl(origin, p, "vi"), p, "0.92", "daily");
+    pushUrl(localizedUrl(origin, p, "en"), p, "0.86", "daily");
   }
 
-  // 4. 19 Da Nang Neighborhood Landing Pages (/areas/:slug + /en + /ko)
+  // 4. Core 6 Da Nang Districts + Active Hotspots ONLY (zero empty ward doorway pages)
   for (const areaObj of DANANG_SEO_AREAS) {
+    const areaUnits = filterApartmentsForArea(apartments, areaObj);
+    if (!areaUnits.length && !CORE_DISTRICT_AND_HOTSPOT_SLUGS.has(areaObj.slug)) continue;
     const p = `/areas/${areaObj.slug}`;
     pushUrl(localizedUrl(origin, p, "vi"), p, "0.90", "daily");
-    pushUrl(localizedUrl(origin, p, "en"), p, "0.86", "daily");
-    pushUrl(localizedUrl(origin, p, "ko"), p, "0.84", "daily");
+    pushUrl(localizedUrl(origin, p, "en"), p, "0.85", "daily");
   }
 
-  // 4B. 16 Iconic Da Nang Building & Villa Compound Hubs (/buildings/:slug + /en + /ko)
+  // 4B. Building Hubs — ONLY buildings that currently have >= 1 real verified listing
   for (const bldg of DANANG_SEO_BUILDINGS) {
+    const bldgUnits = filterApartmentsForBuilding(apartments, bldg);
+    if (!bldgUnits.length) continue;
     const p = `/buildings/${bldg.slug}`;
-    pushUrl(localizedUrl(origin, p, "vi"), p, "0.91", "daily");
-    pushUrl(localizedUrl(origin, p, "en"), p, "0.86", "daily");
-    pushUrl(localizedUrl(origin, p, "ko"), p, "0.84", "daily");
+    pushUrl(localizedUrl(origin, p, "vi"), p, "0.88", "daily");
+    pushUrl(localizedUrl(origin, p, "en"), p, "0.84", "daily");
   }
 
-  // 5. All Deep Pillar & Long-Tail SEO Articles (/guides/:slug + /en)
+  // 5. Core 6 Pillar SEO Guides ONLY (vi + en)
   for (const g of SEO_GUIDE_ARTICLES) {
+    if (!CORE_PILLAR_GUIDE_SLUGS.has(g.slug)) continue;
     const p = `/guides/${g.slug}`;
-    pushUrl(localizedUrl(origin, p, "vi"), p, "0.90", "weekly", g.dateModified || today);
-    pushUrl(localizedUrl(origin, p, "en"), p, "0.86", "weekly", g.dateModified || today);
+    pushUrl(localizedUrl(origin, p, "vi"), p, "0.88", "weekly", g.dateModified || today);
+    pushUrl(localizedUrl(origin, p, "en"), p, "0.84", "weekly", g.dateModified || today);
   }
 
   // 6. All Live Public Residences (/apartments/:code) with Full Untruncated Image Sitemap Tags (up to 30 photos)
