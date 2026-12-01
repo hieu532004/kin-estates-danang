@@ -835,13 +835,12 @@ function buildPageSeoHead({ origin, pathname, lang = "vi", apartment = null, apa
   let allowedHreflangLangs = FULL_6LANG_PATHS.has(cleanPath) ? SUPPORTED_LANGS : ["vi", "en"];
 
   if (apartment) {
-    if (apartment.isVisible === false || apartment.status === "Hidden" || !["vi", "en"].includes(effectiveLang)) {
-      shouldIndex = false;
-    }
+    shouldIndex = apartment.isVisible !== false && apartment.status !== "Hidden";
+    allowedHreflangLangs = SUPPORTED_LANGS;
     const rawTitle = locVal(apartment.title, effectiveLang) || apartment.code;
     const matchedArea = findAreaByName(`${apartment.areaName || ""} ${apartment.district || ""} ${rawTitle}`);
-    const areaDisplay =
-      effectiveLang === "vi" ? matchedArea?.vi || apartment.areaName || "Đà Nẵng" : matchedArea?.en || apartment.areaName || "Da Nang";
+    const cityByLang = { vi: "Đà Nẵng", en: "Da Nang", ko: "다낭", zh: "岘港", ru: "Дананг", ja: "ダナン" };
+    const areaDisplay = matchedArea?.[effectiveLang] || (effectiveLang === "vi" ? apartment.areaName || "Đà Nẵng" : matchedArea?.en || apartment.areaName || "Da Nang");
     const vndTr = apartment.priceVnd ? (Number(apartment.priceVnd) / 1_000_000).toFixed(1).replace(/\.0$/, "") : "";
     const priceShort =
       effectiveLang === "vi"
@@ -850,8 +849,9 @@ function buildPageSeoHead({ origin, pathname, lang = "vi", apartment = null, apa
           : `$${apartment.priceUsd}/tháng`
         : `$${apartment.priceUsd}/mo`;
     const isHouseOrVilla = apartment.propertyType === "house" || apartment.propertyType === "villa";
+    const brUnit = { vi: "PN", en: "BR", ko: "룸", zh: "卧", ru: "сп.", ja: "LDK" }[effectiveLang] || "BR";
     const specs = [
-      apartment.bedrooms ? `${apartment.bedrooms}${effectiveLang === "vi" ? "PN" : "BR"}` : "",
+      apartment.bedrooms ? `${apartment.bedrooms}${brUnit}` : "",
       apartment.landAreaM2 ? `${effectiveLang === "vi" ? "Đất " : "Land "}${apartment.landAreaM2}m²` : "",
       apartment.sizeM2 ? `${apartment.sizeM2}m²` : "",
       apartment.floor && isHouseOrVilla ? `${apartment.floor} ${effectiveLang === "vi" ? "tầng" : "floors"}` : "",
@@ -860,18 +860,19 @@ function buildPageSeoHead({ origin, pathname, lang = "vi", apartment = null, apa
       .filter(Boolean)
       .join(" · ");
 
-    const mentionsDaNang = /đà nẵng|da nang|danang/i.test(rawTitle);
+    const mentionsDaNang = /đà nẵng|da nang|danang|다낭|岘港|дананг|ダナン/iu.test(rawTitle);
     title = mentionsDaNang
       ? `${rawTitle} (${priceShort}) | KIN Estates`
-      : `${rawTitle} (${priceShort}) — ${effectiveLang === "vi" ? "Đà Nẵng" : "Da Nang"} | KIN Estates`;
+      : `${rawTitle} (${priceShort}) — ${cityByLang[effectiveLang] || "Da Nang"} | KIN Estates`;
 
     const typeLead = propTypeSeoPhrase(apartment.propertyType, effectiveLang);
-    const extraHighlight = [apartment.frontageRoad, apartment.poolInfo, apartment.furnishing].filter(Boolean)[0] || "";
+    const trField = apartment.translations?.[effectiveLang] || {};
+    const extraHighlight = [trField.frontageRoad || apartment.frontageRoad, trField.poolInfo || apartment.poolInfo, trField.furnishing || apartment.furnishing].filter(Boolean)[0] || "";
     const noteSnippet = (extraHighlight ? `${extraHighlight} · ` : "") + (locVal(apartment.architecturalNotes, effectiveLang) || rawTitle);
     description =
       effectiveLang === "vi"
         ? `${typeLead} tại ${areaDisplay}, Đà Nẵng (${specs}, giá ${priceShort}) ✓ ${noteSnippet.slice(0, 84).trim()} ✓ Giá trực tiếp chủ nhà, KIN Estates →`
-        : `${typeLead} in ${areaDisplay}, Da Nang (${specs}, ${priceShort}) ✓ ${noteSnippet.slice(0, 84).trim()} ✓ Direct owner pricing by KIN Estates →`;
+        : `${rawTitle} — ${areaDisplay}, ${cityByLang[effectiveLang] || "Da Nang"} (${specs}, ${priceShort}) ✓ ${noteSnippet.slice(0, 84).trim()} ✓ KIN Estates →`;
 
     ogImage = apartment.images?.[0]
       ? buildSeoPhotoUrl(origin, apartment.images[0], apartment, 0)
@@ -913,7 +914,8 @@ function buildPageSeoHead({ origin, pathname, lang = "vi", apartment = null, apa
     ogImageAlt = title;
     const propUnits = filterApartmentsForPropLanding(apartments, propObj);
     const isServicePage = !propObj.filter;
-    shouldIndex = (propUnits.length > 0 || isServicePage) && ["vi", "en"].includes(effectiveLang);
+    shouldIndex = propUnits.length > 0 || isServicePage;
+    allowedHreflangLangs = SUPPORTED_LANGS;
     schemas.push(
       buildBreadcrumbSchema([
         { name: "KIN Estates Đà Nẵng", url: localizedUrl(origin, "/", effectiveLang) },
@@ -954,7 +956,8 @@ function buildPageSeoHead({ origin, pathname, lang = "vi", apartment = null, apa
     description = meta.description;
     ogImageAlt = title;
     const areaUnits = filterApartmentsForArea(apartments, areaObj);
-    shouldIndex = (areaUnits.length > 0 || CORE_DISTRICT_AND_HOTSPOT_SLUGS.has(areaObj.slug)) && ["vi", "en"].includes(effectiveLang);
+    shouldIndex = areaUnits.length > 0 || CORE_DISTRICT_AND_HOTSPOT_SLUGS.has(areaObj.slug);
+    allowedHreflangLangs = SUPPORTED_LANGS;
     schemas.push(
       buildBreadcrumbSchema([
         { name: "KIN Estates Đà Nẵng", url: localizedUrl(origin, "/", effectiveLang) },
@@ -1066,8 +1069,18 @@ function buildSsrRootMarkup({ origin, pathname, lang = "vi", apartment = null, a
   const areaNavLinks = coreAreas
     .map(
       (a) =>
-        `<a href="${escapeHtml(localizedUrl(origin, `/areas/${a.slug}`, effectiveLang === "vi" ? "vi" : "en"))}">${escapeHtml(
-          effectiveLang === "vi" ? `Thuê nhà ${a.vi}` : `${a.en} Rentals`
+        `<a href="${escapeHtml(localizedUrl(origin, `/areas/${a.slug}`, effectiveLang))}">${escapeHtml(
+          effectiveLang === "vi"
+            ? `Thuê nhà ${a.vi}`
+            : effectiveLang === "ko"
+              ? `${a.ko} 임대`
+              : effectiveLang === "zh"
+                ? `${a.zh}租房`
+                : effectiveLang === "ru"
+                  ? `Аренда: ${a.ru}`
+                  : effectiveLang === "ja"
+                    ? `${a.ja}賃貸`
+                    : `${a.en} Rentals`
         )}</a>`
     )
     .join(" · ");
@@ -1082,7 +1095,8 @@ function buildSsrRootMarkup({ origin, pathname, lang = "vi", apartment = null, a
     )
     .join("");
 
-  const langNavLinks = (FULL_6LANG_PATHS.has(cleanPath) ? SUPPORTED_LANGS : ["vi", "en"])
+  const isMultiLangPage = Boolean(FULL_6LANG_PATHS.has(cleanPath) || apartment || propObj || areaObj);
+  const langNavLinks = (isMultiLangPage ? SUPPORTED_LANGS : ["vi", "en"])
     .map((l) => `<a href="${escapeHtml(localizedUrl(origin, cleanPath, l))}">${l.toUpperCase()}</a>`)
     .join(" · ");
 
@@ -1102,8 +1116,10 @@ function buildSsrRootMarkup({ origin, pathname, lang = "vi", apartment = null, a
   if (apartment) {
     const t = locVal(apartment.title, effectiveLang) || apartment.code;
     const desc = locVal(apartment.architecturalNotes, effectiveLang) || "";
-    const matchedArea = findAreaByName(`${apartment.areaName || ""} ${apartment.district || ""} ${t}`);
-    const areaDisplay = effectiveLang === "vi" ? matchedArea?.vi || apartment.areaName || "Đà Nẵng" : matchedArea?.en || apartment.areaName || "Da Nang";
+    const trField = apartment.translations?.[effectiveLang] || {};
+    const matchedArea = findAreaByName(`${apartment.areaName || ""} ${apartment.district || ""} ${locVal(apartment.title, "vi")}`);
+    const cityByLang = { vi: "Đà Nẵng", en: "Da Nang", ko: "다낭", zh: "岘港", ru: "Дананг", ja: "ダナン" };
+    const areaDisplay = matchedArea?.[effectiveLang] || (effectiveLang === "vi" ? apartment.areaName || "Đà Nẵng" : matchedArea?.en || apartment.areaName || "Da Nang");
     const typePhrase = propTypeSeoPhrase(apartment.propertyType, effectiveLang);
     const priceVnd = apartment.priceVnd
       ? `${(Number(apartment.priceVnd) / 1_000_000).toFixed(1).replace(/\.0$/, "")} triệu VNĐ/tháng`
@@ -1111,7 +1127,7 @@ function buildSsrRootMarkup({ origin, pathname, lang = "vi", apartment = null, a
     const galleryHtml = (apartment.images || [])
       .map((img, idx) => {
         const seoSrc = buildSeoPhotoUrl(origin, img, apartment, idx);
-        const altTxt = `${t} — ${typePhrase} ${areaDisplay}, Đà Nẵng (${priceVnd || `$${apartment.priceUsd}/mo`}) — Ảnh thực tế #${idx + 1} | KIN Estates Đà Nẵng`;
+        const altTxt = `${t} — ${areaDisplay}, ${cityByLang[effectiveLang] || "Da Nang"} (${priceVnd || `$${apartment.priceUsd}/mo`}) — #${idx + 1} | KIN Estates`;
         return `<figure style="margin:12px 0"><img src="${escapeHtml(seoSrc)}" alt="${escapeHtml(altTxt)}" width="1200" height="800" loading="${idx === 0 ? "eager" : "lazy"}" style="max-width:100%;height:auto;border-radius:12px" /><figcaption>${escapeHtml(altTxt)}</figcaption></figure>`;
       })
       .join("");
@@ -1131,10 +1147,10 @@ function buildSsrRootMarkup({ origin, pathname, lang = "vi", apartment = null, a
         relatedUnits
           .map((r) => {
             const rt = locVal(r.title, effectiveLang) || r.code;
-            const rUrl = localizedUrl(origin, `/apartments/${encodeURIComponent(r.code)}`, effectiveLang === "vi" ? "vi" : "en");
+            const rUrl = localizedUrl(origin, `/apartments/${encodeURIComponent(r.code)}`, effectiveLang);
             const rImg = r.images?.[0] ? buildSeoPhotoUrl(origin, r.images[0], r, 0) : "";
             const rVnd = r.priceVnd ? `${(Number(r.priceVnd) / 1_000_000).toFixed(1).replace(/\.0$/, "")}tr/tháng` : `$${r.priceUsd}/mo`;
-            return `<li><a href="${escapeHtml(rUrl)}">${rImg ? `<img src="${escapeHtml(rImg)}" alt="${escapeHtml(rt)}" width="320" height="214" loading="lazy" /> ` : ""}${escapeHtml(rt)} (${escapeHtml(rVnd)})</a></li>`;
+            return `<li><a href="${escapeHtml(rUrl)}">${rImg ? `<img src="${escapeHtml(rImg)}" alt="${escapeHtml(rt)}" width="320" height="214" loading="lazy" /> ` : ""}${escapeHtml(rt)} (${escapeHtml(effectiveLang === "vi" ? rVnd : `$${r.priceUsd}/mo`)})</a></li>`;
           })
           .join("") +
         `</ul></section>`
@@ -1142,12 +1158,12 @@ function buildSsrRootMarkup({ origin, pathname, lang = "vi", apartment = null, a
     return (
       `<main style="max-width:960px;margin:24px auto;padding:0 16px;font-family:sans-serif;color:#14191f">` +
       `<nav aria-label="Breadcrumb"><a href="${escapeHtml(localizedUrl(origin, "/", effectiveLang))}">KIN Estates Đà Nẵng</a> / <a href="${escapeHtml(localizedUrl(origin, "/apartments", effectiveLang))}">${effectiveLang === "vi" ? "Cho thuê BĐS Đà Nẵng" : "Da Nang Residences"}</a>` +
-      (matchedArea ? ` / <a href="${escapeHtml(localizedUrl(origin, `/areas/${matchedArea.slug}`, effectiveLang === "vi" ? "vi" : "en"))}">${escapeHtml(effectiveLang === "vi" ? `Thuê nhà ${matchedArea.vi}` : matchedArea.en)}</a>` : "") +
+      (matchedArea ? ` / <a href="${escapeHtml(localizedUrl(origin, `/areas/${matchedArea.slug}`, effectiveLang))}">${escapeHtml(areaDisplay)}</a>` : "") +
       `</nav>` +
       `<article>` +
-      `<h1>${escapeHtml(t)} — ${escapeHtml(effectiveLang === "vi" ? `${typePhrase} ${areaDisplay}, Đà Nẵng` : `${typePhrase} in ${areaDisplay}, Da Nang`)}</h1>` +
-      `<p><strong>${escapeHtml(priceVnd ? `${priceVnd} ($${apartment.priceUsd}/month)` : `$${apartment.priceUsd}/month`)}</strong> · ${escapeHtml(apartment.bedrooms ?? 1)} ${effectiveLang === "vi" ? "phòng ngủ" : "BR"} · ${escapeHtml(apartment.sizeM2 ?? "-")} m² · ${escapeHtml(areaDisplay)}</p>` +
-      `<p>${escapeHtml(apartment.address || apartment.building || "Đà Nẵng, Việt Nam")}</p>` +
+      `<h1>${escapeHtml(t)} — ${escapeHtml(effectiveLang === "vi" ? `${typePhrase} ${areaDisplay}, Đà Nẵng` : `${areaDisplay}, ${cityByLang[effectiveLang] || "Da Nang"}`)}</h1>` +
+      `<p><strong>${escapeHtml(effectiveLang === "vi" && priceVnd ? `${priceVnd} ($${apartment.priceUsd}/month)` : `$${apartment.priceUsd}/month`)}</strong> · ${escapeHtml(apartment.bedrooms ?? 1)} ${effectiveLang === "vi" ? "phòng ngủ" : "BR"} · ${escapeHtml(apartment.sizeM2 ?? "-")} m² · ${escapeHtml(areaDisplay)}</p>` +
+      `<p>${escapeHtml(trField.address || apartment.address || trField.building || apartment.building || cityByLang[effectiveLang] || "Da Nang")}</p>` +
       `<p>${escapeHtml(desc)}</p>` +
       (galleryHtml ? `<section><h2>${effectiveLang === "vi" ? "Hình ảnh thực tế bất động sản" : "Verified Property Photos"}</h2>${galleryHtml}</section>` : "") +
       `<p><strong>KIN Estates Đà Nẵng (KIN Estates Da Nang · kinestatesdanang.com)</strong>: Zalo / WhatsApp +84 389 711 601 · Telegram @KIN_Estates.</p>` +
@@ -1171,18 +1187,20 @@ function buildSsrRootMarkup({ origin, pathname, lang = "vi", apartment = null, a
   const aptLinks = unitsToRender
     .map((a, idx) => {
       const t = locVal(a.title, effectiveLang) || a.code;
+      const matchedArea = findAreaByName(`${a.areaName || ""} ${a.district || ""}`);
+      const areaLabel = matchedArea?.[effectiveLang] || a.areaName || "Da Nang";
       const vndTr = a.priceVnd ? `${(Number(a.priceVnd) / 1_000_000).toFixed(1).replace(/\.0$/, "")}tr/tháng` : "";
       const pLabel = effectiveLang === "vi" && vndTr ? vndTr : `$${escapeHtml(a.priceUsd)}/mo`;
-      const aptUrl = localizedUrl(origin, `/apartments/${encodeURIComponent(a.code)}`, effectiveLang === "vi" ? "vi" : "en");
+      const aptUrl = localizedUrl(origin, `/apartments/${encodeURIComponent(a.code)}`, effectiveLang);
       const coverUrl = a.images?.[0] ? buildSeoPhotoUrl(origin, a.images[0], a, 0) : "";
-      const imgAlt = `${t} — ${a.areaName || "Đà Nẵng"} (${pLabel}) | KIN Estates Đà Nẵng`;
+      const imgAlt = `${t} — ${areaLabel} (${pLabel}) | KIN Estates`;
       return (
         `<li style="margin-bottom:14px">` +
         `<article>` +
         (coverUrl
           ? `<a href="${escapeHtml(aptUrl)}"><img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(imgAlt)}" width="800" height="533" loading="${idx < 2 ? "eager" : "lazy"}" style="max-width:320px;height:auto;border-radius:10px;display:block;margin-bottom:6px" /></a>`
           : "") +
-        `<a href="${escapeHtml(aptUrl)}"><strong>${escapeHtml(t)}</strong></a> — ${escapeHtml(pLabel)} (${escapeHtml(a.bedrooms ?? 1)}${effectiveLang === "vi" ? "PN" : "BR"} · ${escapeHtml(a.sizeM2 ?? "-")}m² · ${escapeHtml(a.areaName || "Đà Nẵng")})` +
+        `<a href="${escapeHtml(aptUrl)}"><strong>${escapeHtml(t)}</strong></a> — ${escapeHtml(pLabel)} (${escapeHtml(a.bedrooms ?? 1)}${effectiveLang === "vi" ? "PN" : "BR"} · ${escapeHtml(a.sizeM2 ?? "-")}m² · ${escapeHtml(areaLabel)})` +
         `</article>` +
         `</li>`
       );
@@ -1196,9 +1214,7 @@ function buildSsrRootMarkup({ origin, pathname, lang = "vi", apartment = null, a
     : propObj
       ? propObj.h1[effectiveLang] || propObj.h1.en
       : areaObj
-        ? effectiveLang === "vi"
-          ? `Cho Thuê Căn Hộ, Nhà Nguyên Căn & Biệt Thự ${areaObj.vi} Đà Nẵng | KIN Estates`
-          : `Apartments, Houses & Villas for Rent in ${areaObj.en}, Da Nang | KIN Estates`
+        ? buildAreaSeoMeta(areaObj, effectiveLang).title
         : (ROUTE_META[cleanPath]?.[effectiveLang] || ROUTE_META["/"][effectiveLang] || ROUTE_META["/"].en).title;
 
   const bldgIntroHtml = bldgObj
@@ -1412,22 +1428,24 @@ function generateSitemapXml(origin, apartments = []) {
     pushUrl(localizedUrl(origin, "/about", l), "/about", "0.82", "weekly", today, "", SUPPORTED_LANGS);
   }
 
-  // 3. Property Type & Service Pages — ONLY those with real inventory or core Buy/Consign service
+  // 3. Property Type & Service Pages — ONLY those with real inventory or core Buy/Consign service (6-language hreflang)
   for (const prop of PROPERTY_TYPE_LANDINGS) {
     const propUnits = filterApartmentsForPropLanding(apartments, prop);
     if (!propUnits.length && prop.filter) continue;
     const p = `/property/${prop.slug}`;
-    pushUrl(localizedUrl(origin, p, "vi"), p, "0.92", "daily");
-    pushUrl(localizedUrl(origin, p, "en"), p, "0.86", "daily");
+    pushUrl(localizedUrl(origin, p, "vi"), p, "0.92", "daily", today, "", SUPPORTED_LANGS);
+    pushUrl(localizedUrl(origin, p, "en"), p, "0.88", "daily", today, "", SUPPORTED_LANGS);
+    pushUrl(localizedUrl(origin, p, "ko"), p, "0.85", "daily", today, "", SUPPORTED_LANGS);
   }
 
-  // 4. Core 6 Da Nang Districts + Active Hotspots ONLY (zero empty ward doorway pages)
+  // 4. Core 6 Da Nang Districts + Active Hotspots ONLY (6-language hreflang, zero empty ward doorway pages)
   for (const areaObj of DANANG_SEO_AREAS) {
     const areaUnits = filterApartmentsForArea(apartments, areaObj);
     if (!areaUnits.length && !CORE_DISTRICT_AND_HOTSPOT_SLUGS.has(areaObj.slug)) continue;
     const p = `/areas/${areaObj.slug}`;
-    pushUrl(localizedUrl(origin, p, "vi"), p, "0.90", "daily");
-    pushUrl(localizedUrl(origin, p, "en"), p, "0.85", "daily");
+    pushUrl(localizedUrl(origin, p, "vi"), p, "0.90", "daily", today, "", SUPPORTED_LANGS);
+    pushUrl(localizedUrl(origin, p, "en"), p, "0.86", "daily", today, "", SUPPORTED_LANGS);
+    pushUrl(localizedUrl(origin, p, "ko"), p, "0.84", "daily", today, "", SUPPORTED_LANGS);
   }
 
   // 4B. Building Hubs — ONLY buildings that currently have >= 1 real verified listing
@@ -1447,7 +1465,7 @@ function generateSitemapXml(origin, apartments = []) {
     pushUrl(localizedUrl(origin, p, "en"), p, "0.84", "weekly", g.dateModified || today);
   }
 
-  // 6. All Live Public Residences (/apartments/:code) with Full Untruncated Image Sitemap Tags (up to 30 photos)
+  // 6. All Live Public Residences (/apartments/:code) with 6-Language Hreflang & Image Sitemap Tags
   for (const apt of apartments || []) {
     if (!apt?.code || apt.isVisible === false || apt.status === "Hidden") continue;
     const aptPath = `/apartments/${encodeURIComponent(apt.code)}`;
@@ -1457,8 +1475,8 @@ function generateSitemapXml(origin, apartments = []) {
       .slice(0, 30)
       .map((img, idx) => buildSitemapImageTag(origin, img, apt, idx))
       .join("");
-    pushUrl(localizedUrl(origin, aptPath, "vi"), aptPath, prio, "daily", lastmod, imgTags);
-    pushUrl(localizedUrl(origin, aptPath, "en"), aptPath, "0.88", "daily", lastmod);
+    pushUrl(localizedUrl(origin, aptPath, "vi"), aptPath, prio, "daily", lastmod, imgTags, SUPPORTED_LANGS);
+    pushUrl(localizedUrl(origin, aptPath, "en"), aptPath, "0.88", "daily", lastmod, "", SUPPORTED_LANGS);
   }
 
   return [

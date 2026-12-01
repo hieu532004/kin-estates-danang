@@ -7783,7 +7783,7 @@ export const App: React.FC = () => {
             {SEO_PROPERTY_TYPES.slice(0, 8).map((pt) => (
               <a
                 key={pt.slug}
-                href={buildLocalizedHref(`/property/${pt.slug}`, lang === "vi" ? "vi" : "en")}
+                href={buildLocalizedHref(`/property/${pt.slug}`, lang)}
                 style={{ color: "inherit", textDecoration: "none" }}
                 onClick={(e) => {
                   if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
@@ -7806,7 +7806,7 @@ export const App: React.FC = () => {
             ).map((ar) => (
               <a
                 key={ar.slug}
-                href={buildLocalizedHref(`/areas/${ar.slug}`, lang === "vi" ? "vi" : "en")}
+                href={buildLocalizedHref(`/areas/${ar.slug}`, lang)}
                 style={{ color: "inherit", textDecoration: "none" }}
                 onClick={(e) => {
                   if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
