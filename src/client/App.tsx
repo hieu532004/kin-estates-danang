@@ -4565,23 +4565,50 @@ export const App: React.FC = () => {
                 </div>
               )}
               {activePropertyLanding?.isBuy && (
-                <div style={{ marginTop: "0.95rem", background: "#14191F", color: "#FFFFFF", borderRadius: "16px", padding: "1.15rem 1.35rem", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.85rem" }}>
-                  <div style={{ maxWidth: "660px", fontSize: "0.88rem", color: "rgba(255,255,255,0.86)", lineHeight: 1.55 }}>
-                    <strong style={{ color: "#F5D9B8", display: "block", marginBottom: "0.2rem" }}>
+                <div className="kin-dark-cta-card" style={{ marginTop: "0.95rem" }}>
+                  <div className="kin-dark-cta-copy">
+                    <div className="kin-dark-cta-eyebrow">
+                      {tx("KIN ESTATES · MUA BÁN & ĐẦU TƯ", "KIN ESTATES · ACQUISITION & SPA", "KIN ESTATES · 房产买卖与投资", "KIN ESTATES · ПОКУПКА И ИНВЕСТИЦИИ", "KIN ESTATES · 매매 및 투자 자문", "KIN ESTATES · 不動産購入・投資")}
+                    </div>
+                    <strong className="kin-dark-cta-title">
                       {tx("Tư vấn Mua bán & Đầu tư BĐS Đà Nẵng (Sổ hồng lâu dài & Suất người nước ngoài SPA)", "Da Nang Property Acquisition & Investment Advisory (Freehold & 30% Foreigner Quota SPA)")}
                     </strong>
-                    {tx(
-                      "Nhận giỏ hàng chuyển nhượng giá tốt The Filmore, Sun Cosmo Residence, Hiyori, Hòa Xuân, Nam Việt Á kèm phân tích dòng tiền cho thuê 6–9%/năm.",
-                      "Request our private resale shortlist for The Filmore, Sun Cosmo, Hiyori, Hoa Xuan & Nam Viet A with verified 6–9% annual rental yield analysis."
-                    )}
+                    <p className="kin-dark-cta-desc">
+                      {tx(
+                        "Nhận giỏ hàng chuyển nhượng giá tốt The Filmore, Sun Cosmo Residence, Hiyori, Hòa Xuân, Nam Việt Á kèm phân tích dòng tiền cho thuê 6–9%/năm.",
+                        "Request our private resale shortlist for The Filmore, Sun Cosmo, Hiyori, Hoa Xuan & Nam Viet A with verified 6–9% annual rental yield analysis."
+                      )}
+                    </p>
                   </div>
-                  <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap" }}>
-                    <a href="https://zalo.me/0389711601" target="_blank" rel="noreferrer" className="btn-luxe btn-luxe--gold" style={{ textDecoration: "none", padding: "0.55rem 1rem", fontSize: "0.8rem" }}>
-                      Zalo 0389 711 601 →
-                    </a>
-                    <a href="https://wa.me/84389711601" target="_blank" rel="noreferrer" className="btn-luxe btn-luxe--outline" style={{ textDecoration: "none", padding: "0.55rem 1rem", fontSize: "0.8rem", color: "#fff", borderColor: "rgba(255,255,255,0.35)" }}>
-                      WhatsApp →
-                    </a>
+                  <div className="kin-dark-cta-actions">
+                    {lang === "vi" ? (
+                      <>
+                        <a href="https://zalo.me/0389711601" target="_blank" rel="noreferrer" className="btn-luxe btn-luxe--gold">
+                          Zalo 0389 711 601 →
+                        </a>
+                        <a href="https://wa.me/84389711601" target="_blank" rel="noreferrer" className="btn-luxe btn-luxe--ghost-dark">
+                          WhatsApp →
+                        </a>
+                      </>
+                    ) : lang === "ru" ? (
+                      <>
+                        <a href="https://t.me/KIN_Estates" target="_blank" rel="noreferrer" className="btn-luxe btn-luxe--gold">
+                          Telegram @KIN_Estates →
+                        </a>
+                        <a href="https://wa.me/84389711601" target="_blank" rel="noreferrer" className="btn-luxe btn-luxe--ghost-dark">
+                          WhatsApp →
+                        </a>
+                      </>
+                    ) : (
+                      <>
+                        <a href="https://wa.me/84389711601" target="_blank" rel="noreferrer" className="btn-luxe btn-luxe--gold">
+                          WhatsApp +84 389 711 601 →
+                        </a>
+                        <a href="https://t.me/KIN_Estates" target="_blank" rel="noreferrer" className="btn-luxe btn-luxe--ghost-dark">
+                          Telegram @KIN_Estates →
+                        </a>
+                      </>
+                    )}
                   </div>
                 </div>
               )}
@@ -5828,11 +5855,11 @@ export const App: React.FC = () => {
                   })}
                 </div>
 
-                <div style={{ background: "#FFFFFF", borderRadius: "22px", padding: "2rem", border: "1px solid var(--border-light)", boxShadow: "var(--shadow-soft)" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "1rem", marginBottom: "1rem" }}>
+                <div className="kin-surface-card">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.85rem", marginBottom: "1rem" }}>
                     <div>
                       <span className="eyebrow-badge">{tx("KHU VỰC", "DISTRICT", "街区", "РАЙОН", "지역", "エリア")} 0{activeDistrictIdx + 1}</span>
-                      <h2 style={{ fontFamily: "var(--font-serif)", fontSize: "2rem" }}>{trArea(activeDistrict.name)} — {trField(activeDistrict.subtitle)}</h2>
+                      <h2 className="kin-district-panel-title">{trArea(activeDistrict.name)} — {trField(activeDistrict.subtitle)}</h2>
                     </div>
                     {(() => {
                       const areaSeo = findSeoAreaByValue(activeDistrict.name);
@@ -5901,7 +5928,7 @@ export const App: React.FC = () => {
               </div>
             )}
 
-            <div style={{ background: "#FFFFFF", borderRadius: "24px", padding: "2.25rem", border: "1px solid var(--border-light)", boxShadow: "var(--shadow-soft)", marginBottom: "3rem" }}>
+            <div className="kin-surface-card" style={{ marginBottom: "2.25rem" }}>
               <span className="eyebrow-badge">
                 {tx("SO SÁNH TRỰC TIẾP", "SIDE-BY-SIDE COMPARISON", "街区直观对比", "СРАВНЕНИЕ РАЙОНОВ", "지역 1:1 직접 비교", "エリア徹底比較")}
               </span>
@@ -5909,7 +5936,7 @@ export const App: React.FC = () => {
                 {tx("Đặt hai khu vực cạnh nhau", "Compare Two Da Nang Districts Side by Side", "将两个区域放在一起对比", "Сравните два района рядом", "두 지역을 나란히 비교해 보세요", "2つのエリアを並べて比較")}
               </h2>
 
-              <div className="kin-form-row-2" style={{ marginBottom: "1.5rem" }}>
+              <div className="kin-form-row-2" style={{ marginBottom: "1.35rem" }}>
                 <div className="kin-form-field">
                   <label className="astryx-select-label">{tx("CHỌN KHU VỰC THỨ NHẤT", "FIRST DISTRICT", "选择第一个区域", "ПЕРВЫЙ РАЙОН", "첫 번째 지역 선택", "エリア1を選択")}</label>
                   <CustomSelect
@@ -5929,7 +5956,7 @@ export const App: React.FC = () => {
               </div>
 
               {compLeft && compRight && (
-                <div style={{ overflowX: "auto" }}>
+                <div className="kin-table-scroll">
                   <table className="luxe-data-table">
                     <thead>
                       <tr>
@@ -5971,7 +5998,7 @@ export const App: React.FC = () => {
             </div>
 
             {/* ALL 19 DA NANG AREAS DIRECTORY WITH LIVE COUNTS */}
-            <div style={{ background: "#FFFFFF", borderRadius: "24px", padding: "2rem", border: "1px solid var(--border-light)", boxShadow: "var(--shadow-soft)", marginBottom: "2.5rem" }}>
+            <div className="kin-surface-card" style={{ marginBottom: "2rem" }}>
               <span className="eyebrow-badge">
                 {tx("DANH BẠ 19 KHU VỰC ĐÀ NẴNG", "ALL 19 DA NANG NEIGHBORHOODS", "岘港全部 19 个区域", "ВСЕ 19 РАЙОНОВ ДАНАНГА", "다낭 19개 전체 지역 디렉토리", "ダナン全19エリア一覧")}
               </span>
@@ -6050,7 +6077,7 @@ export const App: React.FC = () => {
               </p>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "1.25rem", marginBottom: "3rem" }}>
+            <div className="kin-step-grid">
               {[
                 {
                   step: tx("Bước 01", "Step 01", "第 01 步", "Шаг 01", "Step 01", "ステップ 01"),
@@ -6113,22 +6140,22 @@ export const App: React.FC = () => {
                   )
                 }
               ].map((s) => (
-                <div key={s.step} style={{ background: "#FFFFFF", padding: "1.6rem", borderRadius: "18px", border: "1px solid var(--border-light)", boxShadow: "var(--shadow-soft)" }}>
+                <div key={s.step} className="kin-step-card">
                   <span className="eyebrow-badge">{s.step}</span>
-                  <h3 style={{ fontFamily: "var(--font-serif)", fontSize: "1.35rem", marginBottom: "0.45rem" }}>{s.title}</h3>
-                  <p style={{ fontSize: "0.86rem", color: "var(--text-secondary)" }}>{s.desc}</p>
+                  <h3 style={{ fontFamily: "var(--font-serif)", fontSize: "1.24rem", marginBottom: "0.45rem", lineHeight: 1.3 }}>{s.title}</h3>
+                  <p style={{ fontSize: "0.87rem", color: "var(--text-secondary)", lineHeight: 1.6, margin: 0 }}>{s.desc}</p>
                 </div>
               ))}
             </div>
 
-            <div style={{ background: "#FFFFFF", borderRadius: "24px", padding: "2.25rem", border: "1px solid var(--border-light)", boxShadow: "var(--shadow-soft)", marginBottom: "3rem" }}>
+            <div className="kin-surface-card" style={{ marginBottom: "2.25rem" }}>
               <span className="eyebrow-badge">
                 {tx("TIÊU CHUẨN KIỂM ĐỊNH THỰC TẾ", "ON-SITE AUDIT STANDARD", "实地核验标准", "СТАНДАРТ ПРОВЕРКИ", "현장 실사 체크 기준", "現地インスペクション基準")}
               </span>
-              <h2 className="section-heading-serif" style={{ marginBottom: "1.25rem" }}>
+              <h2 className="section-heading-serif" style={{ marginBottom: "1.2rem" }}>
                 {tx("Danh sách kiểm tra khi đi xem căn hộ tại Đà Nẵng", "6-Point Inspection Checklist When Viewing Apartments", "岘港看房必查的 6 项核心指标", "Чек-лист из 6 пунктов при осмотре квартиры", "다낭 아파트 투어 시 필수 점검 6대 항목", "ダナン内覧時の6つの重要チェックリスト")}
               </h2>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "1.15rem" }}>
+              <div className="kin-checklist-grid">
                 {[
                   {
                     title: tx("1. Ánh sáng tự nhiên & Hướng nắng", "1. Sun Orientation & Daylight", "1. 采光与朝向", "1. Освещение и сторона света", "1. 채광 및 방향(향)", "1. 自然光と方角"),
@@ -6197,9 +6224,9 @@ export const App: React.FC = () => {
                     )
                   }
                 ].map((c) => (
-                  <div key={c.title} style={{ background: "var(--bg-ivory)", padding: "1.2rem", borderRadius: "14px" }}>
-                    <strong style={{ display: "block", marginBottom: "0.3rem", color: "var(--bg-navy)" }}>{c.title}</strong>
-                    <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}>{c.desc}</p>
+                  <div key={c.title} className="kin-checklist-item">
+                    <strong style={{ display: "block", marginBottom: "0.3rem", color: "var(--bg-navy)", fontSize: "0.93rem" }}>{c.title}</strong>
+                    <p style={{ fontSize: "0.86rem", color: "var(--text-secondary)", lineHeight: 1.58, margin: 0 }}>{c.desc}</p>
                   </div>
                 ))}
               </div>
@@ -6487,7 +6514,7 @@ export const App: React.FC = () => {
       {activeGuideLanding && (
         <main className="page-route">
           <div className="page-container" style={{ maxWidth: "900px" }}>
-            <div style={{ marginBottom: "1.25rem", display: "flex", alignItems: "center", gap: "0.65rem", flexWrap: "wrap" }}>
+            <div className="kin-guide-topbar">
               <a
                 href={buildLocalizedHref("/guides", lang)}
                 className="apt-detail-back-btn"
@@ -6506,51 +6533,69 @@ export const App: React.FC = () => {
               </span>
             </div>
 
-            <article style={{ background: "#FFFFFF", borderRadius: "24px", padding: "2rem", border: "1px solid var(--border-light)", boxShadow: "var(--shadow-soft)", marginBottom: "2rem" }}>
-              <h1 className="section-heading-serif" style={{ marginBottom: "0.85rem" }}>
+            <article className="kin-guide-article-card">
+              <h1 className="section-heading-serif" style={{ marginBottom: "0.75rem" }}>
                 {lang === "vi" ? activeGuideLanding.titleVi : activeGuideLanding.titleEn}
               </h1>
-              <p style={{ fontSize: "1rem", color: "var(--text-secondary)", lineHeight: 1.65, marginBottom: "1.75rem", paddingBottom: "1.25rem", borderBottom: "1px solid var(--border-light)" }}>
+              <p style={{ fontSize: "0.98rem", color: "var(--text-secondary)", lineHeight: 1.65, marginBottom: "1.5rem", paddingBottom: "1.15rem", borderBottom: "1px solid var(--border-light)" }}>
                 {lang === "vi" ? activeGuideLanding.descVi : activeGuideLanding.descEn}
               </p>
 
               {(lang === "vi" ? activeGuideLanding.sectionsVi : activeGuideLanding.sectionsEn).map((sec, idx) => (
-                <section key={idx} style={{ marginBottom: "1.65rem" }}>
-                  <h2 style={{ fontFamily: "var(--font-serif)", fontSize: "1.32rem", marginBottom: "0.55rem", color: "var(--text-primary)" }}>
-                    {sec.h2}
-                  </h2>
-                  <p style={{ fontSize: "0.95rem", color: "var(--text-secondary)", lineHeight: 1.75, whiteSpace: "pre-line" }}>
-                    {sec.p}
-                  </p>
+                <section key={idx} className="kin-guide-article-section">
+                  <h2>{sec.h2}</h2>
+                  <p>{sec.p}</p>
                 </section>
               ))}
 
-              <div style={{ marginTop: "2rem", background: "#14191F", color: "#FFFFFF", borderRadius: "18px", padding: "1.35rem 1.5rem", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "1rem" }}>
-                <div>
-                  <strong style={{ color: "#F5D9B8", display: "block", marginBottom: "0.2rem" }}>
-                    {tx("Cần tư vấn thuê căn hộ, biệt thự hoặc mua bán nhà đất Đà Nẵng?", "Need personal help renting or buying in Da Nang?")}
+              <div className="kin-dark-cta-card">
+                <div className="kin-dark-cta-copy">
+                  <div className="kin-dark-cta-eyebrow">
+                    {tx("KIN ESTATES · TƯ VẤN TRỰC TIẾP 24/7", "KIN ESTATES · DIRECT ADVISORY 24/7", "KIN ESTATES · 24/7 专属顾问", "KIN ESTATES · ПРЯМАЯ КОНСУЛЬТАЦИЯ", "KIN ESTATES · 24/7 직접 상담", "KIN ESTATES · 24時間直接サポート")}
+                  </div>
+                  <strong className="kin-dark-cta-title">
+                    {tx("Cần tư vấn thuê căn hộ, biệt thự hoặc mua bán nhà đất Đà Nẵng?", "Need personal help renting or buying in Da Nang?", "需要岘港租房或买房专属顾问协助吗？", "Нужна помощь с арендой или покупкой в Дананге?", "다낭 아파트 임대·매매 맞춤 상담이 필요하신가요?", "ダナンでの賃貸・購入のご相談が必要ですか？")}
                   </strong>
-                  <span style={{ fontSize: "0.84rem", color: "rgba(255,255,255,0.8)" }}>
-                    {tx("Kiểm định thực tế 19 khu vực Đà Nẵng · Dẫn xem tận nơi & Video Call 4K · Giá trực tiếp chủ nhà.", "Verified across 19 Da Nang districts · In-person & 4K live tours · Direct owner pricing.")}
-                  </span>
+                  <p className="kin-dark-cta-desc">
+                    {tx("Kiểm định thực tế 19 khu vực Đà Nẵng · Dẫn xem tận nơi & Video Call 4K · Giá trực tiếp chủ nhà.", "Verified across 19 Da Nang districts · In-person & 4K live tours · Direct owner pricing.", "覆盖岘港19大区域实拍房源 · 实地与4K视频看房 · 房东直租透明价。", "Проверенные объекты в 19 районах Дананга · Личные и 4K-показы · Цены владельцев.", "다낭 19개 지역 실매물 검증 · 현장/4K 영상 투어 · 집주인 직거래 정찰가.", "ダナン全19エリア現地確認済 · 現地/4K動画内覧 · オーナー直接価格。")}
+                  </p>
                 </div>
-                <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap" }}>
-                  <a href="https://zalo.me/0389711601" target="_blank" rel="noreferrer" className="btn-luxe btn-luxe--gold" style={{ textDecoration: "none", padding: "0.55rem 1rem", fontSize: "0.8rem" }}>
-                    Zalo 0389 711 601 →
-                  </a>
-                  <a href={buildLocalizedHref("/apartments", lang)} className="btn-luxe btn-luxe--outline" style={{ textDecoration: "none", padding: "0.55rem 1rem", fontSize: "0.8rem", color: "#fff", borderColor: "rgba(255,255,255,0.35)" }} onClick={(e) => { if (!e.metaKey && !e.ctrlKey) { e.preventDefault(); navigate("/apartments"); } }}>
-                    {tx("Xem kho căn hộ →", "Browse Listings →")}
+                <div className="kin-dark-cta-actions">
+                  {lang === "vi" ? (
+                    <a href="https://zalo.me/0389711601" target="_blank" rel="noreferrer" className="btn-luxe btn-luxe--gold">
+                      Zalo 0389 711 601 →
+                    </a>
+                  ) : lang === "ru" ? (
+                    <a href="https://t.me/KIN_Estates" target="_blank" rel="noreferrer" className="btn-luxe btn-luxe--gold">
+                      Telegram @KIN_Estates →
+                    </a>
+                  ) : (
+                    <a href="https://wa.me/84389711601" target="_blank" rel="noreferrer" className="btn-luxe btn-luxe--gold">
+                      WhatsApp +84 389 711 601 →
+                    </a>
+                  )}
+                  <a
+                    href={buildLocalizedHref("/apartments", lang)}
+                    className="btn-luxe btn-luxe--ghost-dark"
+                    onClick={(e) => {
+                      if (!e.metaKey && !e.ctrlKey) {
+                        e.preventDefault();
+                        navigate("/apartments");
+                      }
+                    }}
+                  >
+                    {tx("Xem kho căn hộ →", "Browse Listings →", "浏览在租房源 →", "Смотреть каталог →", "전체 매물 보기 →", "物件一覧を見る →")}
                   </a>
                 </div>
               </div>
             </article>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "0.85rem" }}>
+            <div className="kin-related-guides-grid">
               {SEO_PILLAR_GUIDES.filter((g) => g.slug !== activeGuideLanding.slug).slice(0, 3).map((rel) => (
                 <a
                   key={rel.slug}
                   href={buildLocalizedHref(`/guides/${rel.slug}`, lang)}
-                  style={{ textDecoration: "none", background: "#FFFFFF", padding: "1.1rem 1.25rem", borderRadius: "16px", border: "1px solid var(--border-light)", color: "var(--text-primary)", boxShadow: "var(--shadow-soft)" }}
+                  className="kin-related-guide-card"
                   onClick={(e) => {
                     if (!e.metaKey && !e.ctrlKey) {
                       e.preventDefault();
@@ -6558,11 +6603,16 @@ export const App: React.FC = () => {
                     }
                   }}
                 >
-                  <div style={{ fontSize: "0.68rem", fontWeight: 700, color: "var(--accent-bronze-dark)", marginBottom: "0.35rem" }}>
-                    {lang === "vi" ? rel.catVi : rel.catEn}
+                  <div>
+                    <div style={{ fontSize: "0.68rem", fontWeight: 800, letterSpacing: "0.06em", color: "var(--accent-bronze-dark)", marginBottom: "0.35rem" }}>
+                      {lang === "vi" ? rel.catVi : rel.catEn}
+                    </div>
+                    <div style={{ fontWeight: 700, fontSize: "0.94rem", lineHeight: 1.38 }}>
+                      {lang === "vi" ? rel.titleVi : rel.titleEn}
+                    </div>
                   </div>
-                  <div style={{ fontWeight: 700, fontSize: "0.92rem", lineHeight: 1.35 }}>
-                    {lang === "vi" ? rel.titleVi : rel.titleEn}
+                  <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--accent-bronze-dark)" }}>
+                    {tx("Đọc tiếp →", "Read more →", "阅读全文 →", "Читать далее →", "자세히 보기 →", "続きを読む →")}
                   </div>
                 </a>
               ))}
@@ -6908,7 +6958,7 @@ export const App: React.FC = () => {
             <h2 className="section-heading-serif kin-reveal" style={{ marginBottom: "1.25rem" }}>
               {tx("Thói quen của bạn trở thành câu hỏi khi đi xem nhà", "Your habits become questions at the viewing", "您的日常习惯，就是我们看房时的核验清单", "Ваши привычки становятся вопросами на просмотре", "당신의 라이프스타일이 현장 투어의 기준이 됩니다", "あなたの習慣が内覧時のチェック基準になります")}
             </h2>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "1.25rem", marginBottom: "3rem" }}>
+            <div className="kin-step-grid">
               <div className="kin-about-pillar kin-reveal" style={{ padding: "1.65rem" }}>
                 <span className="eyebrow-badge">{tx("01 · LÀM VIỆC TẠI NHÀ", "01 · WORKING FROM HOME", "01 · 远程办公", "01 · УДАЛЕННАЯ РАБОТА", "01 · 재택근무", "01 · リモートワーク")}</span>
                 <h3 style={{ fontFamily: "var(--font-serif)", fontSize: "1.3rem", marginBottom: "0.45rem" }}>
@@ -6961,12 +7011,12 @@ export const App: React.FC = () => {
             </div>
 
             {/* Live Catalogue & Direct Contact Strip */}
-            <div className="kin-reveal" style={{ background: "#FFFFFF", border: "1px solid var(--border-light)", borderRadius: "20px", padding: "1.65rem 1.75rem", marginBottom: "2.5rem", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "1.25rem", boxShadow: "var(--shadow-soft)" }}>
+            <div className="kin-reveal kin-about-contact-strip">
               <div style={{ maxWidth: "520px" }}>
                 <div style={{ fontSize: "0.72rem", fontWeight: 800, letterSpacing: "0.1em", color: "var(--accent-bronze-dark)", textTransform: "uppercase", marginBottom: "0.35rem" }}>
                   {tx("DỮ LIỆU TRỰC TIẾP · CHỈ CHO THUÊ DÀI HẠN (3+ THÁNG)", "LIVE CATALOGUE · LONG STAYS ONLY (3+ MONTHS)", "实时房源 · 专注3个月以上长租", "АКТУАЛЬНЫЙ КАТАЛОГ · ОТ 3 МЕСЯЦЕВ", "실시간 매물 · 3개월 이상 장기 전용", "最新物件・3ヶ月以上の長期専門")}
                 </div>
-                <div style={{ fontFamily: "var(--font-serif)", fontSize: "1.35rem", fontWeight: 700, color: "var(--text-primary)", marginBottom: "0.35rem" }}>
+                <div style={{ fontFamily: "var(--font-serif)", fontSize: "1.32rem", fontWeight: 700, color: "var(--text-primary)", marginBottom: "0.35rem", lineHeight: 1.3 }}>
                   {tx(
                     `Hiện có ${liveAvail.length} căn hộ đang trống từ $${minUsd} đến $${maxUsd}/tháng`,
                     `Currently ${liveAvail.length} verified residences available from $${minUsd} to $${maxUsd}/month`
@@ -6983,21 +7033,32 @@ export const App: React.FC = () => {
                   </button>
                 </div>
               </div>
-              <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
-                <a href="https://t.me/KIN_Estates" target="_blank" rel="noreferrer" className="btn-luxe btn-luxe--navy" style={{ textDecoration: "none" }}>
-                  <span>Telegram @KIN_Estates</span>
-                </a>
-                <a href="https://zalo.me/0389711601" target="_blank" rel="noreferrer" className="btn-luxe btn-luxe--outline" style={{ textDecoration: "none" }}>
-                  <span>Zalo 0389 711 601</span>
-                </a>
-                <a href="https://wa.me/84389711601" target="_blank" rel="noreferrer" className="btn-luxe btn-luxe--outline" style={{ textDecoration: "none" }}>
-                  <span>WhatsApp</span>
-                </a>
+              <div className="kin-about-contact-actions">
+                {(() => {
+                  const zaloBtn = (
+                    <a key="ab-zalo" href="https://zalo.me/0389711601" target="_blank" rel="noreferrer" className={`btn-luxe ${lang === "vi" ? "btn-luxe--navy" : "btn-luxe--outline"}`}>
+                      <span>Zalo 0389 711 601</span>
+                    </a>
+                  );
+                  const waBtn = (
+                    <a key="ab-wa" href="https://wa.me/84389711601" target="_blank" rel="noreferrer" className={`btn-luxe ${lang !== "vi" && lang !== "ru" ? "btn-luxe--navy" : "btn-luxe--outline"}`}>
+                      <span>WhatsApp</span>
+                    </a>
+                  );
+                  const tgBtn = (
+                    <a key="ab-tg" href="https://t.me/KIN_Estates" target="_blank" rel="noreferrer" className={`btn-luxe ${lang === "ru" ? "btn-luxe--navy" : "btn-luxe--outline"}`}>
+                      <span>Telegram @KIN_Estates</span>
+                    </a>
+                  );
+                  if (lang === "vi") return [zaloBtn, waBtn, tgBtn];
+                  if (lang === "ru") return [tgBtn, waBtn, zaloBtn];
+                  return [waBtn, tgBtn, zaloBtn];
+                })()}
               </div>
             </div>
 
             {/* Landlord / Owner Property Submission Card */}
-            <div style={{ background: "#FFFFFF", padding: "2rem", borderRadius: "22px", border: "1px solid rgba(168,124,81,0.28)", boxShadow: "var(--shadow-soft)", marginBottom: "2rem" }}>
+            <div className="kin-surface-card kin-surface-card--accent" style={{ marginBottom: "2rem" }}>
               <span className="eyebrow-badge">
                 {tx("DÀNH CHO CHỦ NHÀ & ĐỐI TÁC ĐÀ NẴNG", "FOR DA NANG PROPERTY OWNERS", "面向岘港房东与合作伙伴", "ДЛЯ СОБСТВЕННИКОВ ЖИЛЬЯ", "다낭 임대인 및 파트너 전용", "ダナンの物件オーナー様へ")}
               </span>
@@ -7316,7 +7377,7 @@ export const App: React.FC = () => {
                     <li><strong>Zalo:</strong> <a href="https://zalo.me/0389711601" target="_blank" rel="noreferrer" style={{ color: "var(--accent-bronze-dark)", fontWeight: 700 }}>0389 711 601</a></li>
                     <li><strong>WhatsApp / Hotline:</strong> <a href="https://wa.me/84389711601" target="_blank" rel="noreferrer" style={{ color: "var(--accent-bronze-dark)", fontWeight: 700 }}>+84 389 711 601</a></li>
                   </ul>
-                  <div style={{ marginTop: "1.35rem", display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+                  <div className="kin-doc-actions" style={{ marginTop: "1.35rem", display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
                     <button type="button" className="btn-luxe btn-luxe--navy" onClick={() => navigate("/apartments")}>
                       <span>{tx("← Quay lại danh mục căn hộ", "← Back to Residences", "← 返回房源列表", "← К списку квартир", "← 매물 목록으로", "← 物件一覧に戻る")}</span>
                     </button>
@@ -7714,19 +7775,27 @@ export const App: React.FC = () => {
                 {fmtCurrencyStr(activeGuideModal.content[lang] || activeGuideModal.content.en)}
               </div>
 
-              <div style={{ marginTop: "1.35rem", background: "linear-gradient(135deg, #14171D 0%, #222731 100%)", color: "#FFFFFF", padding: "1.25rem 1.35rem", borderRadius: "18px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "1rem" }}>
-                <div>
-                  <div style={{ fontSize: "0.7rem", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "#E6C89C" }}>
-                    KIN ESTATES · DA NANG ADVISORY
-                  </div>
-                  <div style={{ fontSize: "0.92rem", fontWeight: 600, marginTop: "2px" }}>
+              <div className="kin-dark-cta-card" style={{ marginTop: "1.35rem" }}>
+                <div className="kin-dark-cta-copy">
+                  <div className="kin-dark-cta-eyebrow">KIN ESTATES · DA NANG ADVISORY</div>
+                  <strong className="kin-dark-cta-title">
                     {tx("Cần tư vấn trực tiếp về căn hộ hoặc thủ tục pháp lý?", "Need tailored residence recommendations or Form NA17 assistance?", "需要定制房源推荐或暂住证办理协助？", "Нужна подборка квартир или помощь с регистрацией NA17?", "맞춤 매물 추천이나 거주 등록 지원이 필요하신가요?", "物件のご提案や滞在登録サポートが必要ですか？")}
-                  </div>
+                  </strong>
                 </div>
-                <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
-                  <a href="https://t.me/KIN_Estates" target="_blank" rel="noreferrer" className="btn-luxe btn-luxe--bronze" style={{ padding: "0.6rem 1.05rem", fontSize: "0.8rem", textDecoration: "none" }}>
-                    <span>Telegram @KIN_Estates →</span>
-                  </a>
+                <div className="kin-dark-cta-actions">
+                  {lang === "vi" ? (
+                    <a href="https://zalo.me/0389711601" target="_blank" rel="noreferrer" className="btn-luxe btn-luxe--gold">
+                      <span>Zalo 0389 711 601 →</span>
+                    </a>
+                  ) : lang === "ru" ? (
+                    <a href="https://t.me/KIN_Estates" target="_blank" rel="noreferrer" className="btn-luxe btn-luxe--gold">
+                      <span>Telegram @KIN_Estates →</span>
+                    </a>
+                  ) : (
+                    <a href="https://wa.me/84389711601" target="_blank" rel="noreferrer" className="btn-luxe btn-luxe--gold">
+                      <span>WhatsApp +84 389 711 601 →</span>
+                    </a>
+                  )}
                 </div>
               </div>
             </div>

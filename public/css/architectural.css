@@ -551,6 +551,35 @@ select:focus {
 
 .btn-luxe--bronze:hover {
   background: var(--accent-bronze-dark);
+  color: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+.btn-luxe--gold {
+  background: linear-gradient(135deg, #E2BE8D 0%, #C59B6D 100%);
+  color: #14191F !important;
+  border-color: rgba(245, 217, 184, 0.45);
+  font-weight: 800;
+  box-shadow: 0 6px 18px rgba(197, 155, 109, 0.28);
+}
+
+.btn-luxe--gold:hover {
+  background: linear-gradient(135deg, #EDD0A6 0%, #D4AA7B 100%);
+  color: #14191F !important;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(197, 155, 109, 0.36);
+}
+
+.btn-luxe--ghost-dark {
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF !important;
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.btn-luxe--ghost-dark:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF !important;
+  border-color: rgba(245, 217, 184, 0.65);
   transform: translateY(-1px);
 }
 
@@ -6717,5 +6746,399 @@ textarea,
 
   .apt-detail-amenity-item {
     font-size: 0.84rem;
+  }
+}
+
+/* ============================================================================
+   SECONDARY PAGES ARCHITECTURAL SURFACE, DARK CTA & MOBILE UX SUITE (v=20261211e)
+   Covers /guides, /guides/:slug, /areas, /how-to-rent, /about, /privacy-policy & /property/*
+   ============================================================================ */
+.kin-surface-card {
+  background: #FFFFFF;
+  border-radius: 22px;
+  padding: 1.95rem 2.05rem;
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-soft);
+}
+
+.kin-surface-card--accent {
+  border-color: rgba(168, 124, 81, 0.28);
+}
+
+.kin-guide-article-card {
+  background: #FFFFFF;
+  border-radius: 24px;
+  padding: 2rem 2.15rem;
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-soft);
+  margin-bottom: 1.75rem;
+}
+
+.kin-guide-article-section {
+  margin-bottom: 1.55rem;
+}
+
+.kin-guide-article-section h2 {
+  font-family: var(--font-serif);
+  font-size: clamp(1.16rem, 2.2vw, 1.38rem);
+  font-weight: 700;
+  line-height: 1.35;
+  margin: 0 0 0.5rem;
+  color: var(--text-primary);
+}
+
+.kin-guide-article-section p {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  line-height: 1.74;
+  white-space: pre-line;
+  margin: 0;
+}
+
+.kin-dark-cta-card {
+  margin-top: 1.75rem;
+  background: linear-gradient(145deg, #14191F 0%, #1E2631 100%);
+  color: #FFFFFF;
+  border-radius: 18px;
+  padding: 1.4rem 1.55rem;
+  border: 1px solid rgba(245, 217, 184, 0.16);
+  box-shadow: 0 14px 32px rgba(15, 20, 28, 0.16);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.1rem;
+}
+
+.kin-dark-cta-copy {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.kin-dark-cta-eyebrow {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(245, 217, 184, 0.85);
+  margin-bottom: 0.25rem;
+}
+
+.kin-dark-cta-title {
+  color: #F5D9B8;
+  font-family: var(--font-serif);
+  font-size: clamp(1.04rem, 2vw, 1.2rem);
+  font-weight: 700;
+  line-height: 1.35;
+  display: block;
+  margin-bottom: 0.3rem;
+}
+
+.kin-dark-cta-desc {
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.8);
+  line-height: 1.55;
+  margin: 0;
+}
+
+.kin-dark-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.kin-dark-cta-actions .btn-luxe {
+  min-height: 44px;
+  padding: 0.62rem 1.15rem;
+  font-size: 0.84rem;
+}
+
+.kin-related-guides-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 0.85rem;
+}
+
+.kin-related-guide-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.5rem;
+  text-decoration: none;
+  background: #FFFFFF;
+  padding: 1.15rem 1.2rem;
+  border-radius: 16px;
+  border: 1px solid var(--border-light);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-soft);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.kin-related-guide-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(168, 124, 81, 0.45);
+  box-shadow: var(--shadow-elevated);
+}
+
+.kin-step-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 1.05rem;
+  margin-bottom: 2.25rem;
+}
+
+.kin-step-card {
+  background: #FFFFFF;
+  padding: 1.45rem 1.4rem;
+  border-radius: 18px;
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-soft);
+}
+
+.kin-checklist-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 0.95rem;
+}
+
+.kin-checklist-item {
+  background: var(--bg-ivory);
+  padding: 1.1rem 1.15rem;
+  border-radius: 14px;
+  border: 1px solid rgba(22, 25, 30, 0.05);
+}
+
+.kin-table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 16px;
+  border: 1px solid var(--border-light);
+}
+
+.kin-table-scroll .luxe-data-table {
+  border: none;
+  border-radius: 0;
+  min-width: 520px;
+}
+
+.kin-district-panel-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.32rem, 3vw, 1.95rem);
+  line-height: 1.25;
+  margin: 0.2rem 0 0;
+}
+
+.kin-about-contact-strip {
+  background: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: 20px;
+  padding: 1.55rem 1.65rem;
+  margin-bottom: 2.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.15rem;
+  box-shadow: var(--shadow-soft);
+}
+
+.kin-about-contact-actions {
+  display: flex;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.kin-guide-topbar {
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+  .kin-surface-card {
+    padding: 1.15rem 1.05rem;
+    border-radius: 18px;
+  }
+
+  .kin-guide-article-card {
+    padding: 1.2rem 1.05rem;
+    border-radius: 18px;
+    margin-bottom: 1.25rem;
+  }
+
+  .kin-guide-article-section {
+    margin-bottom: 1.25rem;
+  }
+
+  .kin-guide-article-section p {
+    font-size: 0.92rem;
+    line-height: 1.68;
+  }
+
+  .kin-dark-cta-card {
+    margin-top: 1.35rem;
+    padding: 1.15rem 1.05rem;
+    border-radius: 16px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.9rem;
+  }
+
+  .kin-dark-cta-copy {
+    flex: none;
+  }
+
+  .kin-dark-cta-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+    width: 100%;
+  }
+
+  .kin-dark-cta-actions .btn-luxe {
+    width: 100%;
+    min-height: 46px;
+    justify-content: center;
+  }
+
+  /* Horizontal swipe-snap district selector on mobile so detail card is immediately visible */
+  .district-explorer-grid {
+    gap: 1rem;
+  }
+
+  .district-tab-list {
+    flex-direction: row;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 0.55rem;
+    padding: 0.15rem 0.1rem 0.35rem;
+    margin: 0 -0.15rem;
+  }
+
+  .district-tab-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .district-tab-btn {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 205px;
+    max-width: 240px;
+    scroll-snap-align: start;
+    padding: 0.75rem 0.9rem;
+    border-radius: 15px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+  }
+
+  .district-tab-title {
+    font-size: 1rem;
+  }
+
+  .district-tab-sub {
+    font-size: 0.75rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .kin-area-directory-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .kin-area-dir-pill {
+    padding: 0.62rem 0.7rem;
+    border-radius: 12px;
+    min-height: 44px;
+  }
+
+  .kin-area-dir-name {
+    font-size: 0.8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kin-area-dir-badge {
+    font-size: 0.68rem;
+    padding: 0.14rem 0.42rem;
+  }
+
+  .luxe-data-table th,
+  .luxe-data-table td {
+    padding: 0.7rem 0.78rem;
+    font-size: 0.81rem;
+  }
+
+  .kin-step-card {
+    padding: 1.15rem 1.05rem;
+    border-radius: 16px;
+  }
+
+  .kin-checklist-item {
+    padding: 0.95rem 1rem;
+  }
+
+  .kin-about-contact-strip {
+    padding: 1.2rem 1.05rem;
+    border-radius: 18px;
+  }
+
+  .kin-about-contact-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 0.5rem;
+  }
+
+  .kin-about-contact-actions .btn-luxe:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .kin-about-contact-actions .btn-luxe {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .kin-doc-toc {
+    padding: 1rem 1.05rem;
+    border-radius: 16px;
+  }
+
+  .kin-doc-section h2 {
+    font-size: 1.24rem;
+  }
+
+  .kin-doc-actions {
+    display: grid !important;
+    grid-template-columns: 1fr;
+    gap: 0.55rem !important;
+  }
+
+  .kin-doc-actions .btn-luxe {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .bldg-architect-card__body {
+    padding: 1rem;
+  }
+
+  .bldg-price-cell {
+    padding: 0.55rem 0.35rem;
+  }
+
+  .bldg-price-cell__val {
+    font-size: 0.8rem;
   }
 }
