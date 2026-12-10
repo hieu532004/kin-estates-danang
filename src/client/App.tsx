@@ -929,6 +929,12 @@ export const App: React.FC = () => {
   const [saveToast, setSaveToast] = useState<{ added: boolean; count: number } | null>(null);
   const saveToastTimerRef = useRef<number | null>(null);
   const [unlockedInlineMap, setUnlockedInlineMap] = useState<"hero" | "catalogue" | "detail" | null>(null);
+  const [showcasePaused, setShowcasePaused] = useState<boolean>(false);
+  const showcaseTouchRef = useRef<{ x: number; y: number } | null>(null);
+  const expandDeckTouchRef = useRef<{ x: number; y: number } | null>(null);
+  const expandMarkersLayerRef = useRef<any>(null);
+  const [expandMapZoom, setExpandMapZoom] = useState<number>(13);
+  const [expandClusterCodes, setExpandClusterCodes] = useState<string[] | null>(null);
   const isTouchMobileViewport = () =>
     typeof window !== "undefined" && window.matchMedia("(max-width: 920px)").matches;
   const [savedSheetOpen, setSavedSheetOpen] = useState<boolean>(false);
@@ -2188,9 +2194,9 @@ export const App: React.FC = () => {
     for (const apt of apartments) {
       const point = getExactLocation(apt);
       if (!point) continue;
-      // On mobile screens, cluster pins within ~550m grid cells so 40 dark price badges never pile on top of each other
+      // On mobile homepage preview, group cleanly into 6-8 spacious district clusters (~1.8km) so zero numbers overlap
       const key = compactCluster
-        ? `${Math.round(point[0] / 0.0055)}:${Math.round(point[1] / 0.0055)}`
+        ? `${Math.round(point[0] / 0.018)}:${Math.round(point[1] / 0.018)}`
         : JSON.stringify([apt.building, ...point]);
       const location = locations.get(key);
       if (location) location.units.push(apt);
@@ -2511,9 +2517,17 @@ export const App: React.FC = () => {
     return list;
   }, [apartments, propCategory, area, landmarkFilter, bedrooms, maxPrice, tag, query, sort, lang, matchesApartmentArea, getApartmentLandmarks]);
 
-  const expandMapUnits = isCatalogueRoute ? (filteredApartments.length ? filteredApartments : apartments) : apartments;
+  const baseExpandMapUnits = isCatalogueRoute ? (filteredApartments.length ? filteredApartments : apartments) : apartments;
+  const expandMapUnits = React.useMemo(() => {
+    if (expandClusterCodes && expandClusterCodes.length > 0) {
+      const set = new Set(expandClusterCodes);
+      const subset = baseExpandMapUnits.filter((a) => set.has(a.code));
+      if (subset.length > 0) return subset;
+    }
+    return baseExpandMapUnits;
+  }, [baseExpandMapUnits, expandClusterCodes]);
   const expandMapAptIdx = Math.max(0, expandMapUnits.findIndex((apt) => apt.code === expandMapAptCode));
-  const expandDialogApt = expandMapUnits[expandMapAptIdx];
+  const expandDialogApt = expandMapUnits[expandMapAptIdx] || baseExpandMapUnits[0];
   const detailDialogApt = apartments.find((apt) => apt.code === inquiryApartmentCode);
   const apartmentInquiryUnavailable = apartmentInquiryState === "unavailable" || !canRequestApartment(detailDialogApt);
   const apartmentInquirySubmitting = apartmentInquiryState === "submitting";
@@ -2691,15 +2705,21 @@ export const App: React.FC = () => {
       const cheapestUnit = units.reduce((best, u) => (u.priceUsd < best.priceUsd ? u : best), units[0]);
       const first = units[0];
       const isSelectedBldg = units.includes(activeShowcaseApt);
+      const isMob = isTouchMobileViewport();
 
       const icon = L.divIcon({
         className: "homii-pin-wrap",
-        html: `<div class="homii-map-pin ${isSelectedBldg ? "active" : ""}">
-          <span>${formatPinPrice(cheapestUnit.priceUsd, units.length > 1, cheapestUnit.priceVnd)}</span>
-          <span class="pin-count">${units.length}</span>
-        </div>`,
-        iconSize: [96, 34],
-        iconAnchor: [48, 18]
+        html: isMob
+          ? `<div class="kin-map-cluster-pin ${isSelectedBldg ? "active" : ""}">
+              <span class="kin-map-cluster-badge">${units.length}</span>
+              <span>${formatPinPrice(cheapestUnit.priceUsd, units.length > 1, cheapestUnit.priceVnd)}</span>
+            </div>`
+          : `<div class="homii-map-pin ${isSelectedBldg ? "active" : ""}">
+              <span>${formatPinPrice(cheapestUnit.priceUsd, units.length > 1, cheapestUnit.priceVnd)}</span>
+              <span class="pin-count">${units.length}</span>
+            </div>`,
+        iconSize: [isMob ? 104 : 96, 34],
+        iconAnchor: [isMob ? 52 : 48, 18]
       });
 
       const marker = L.marker(point, { icon, title: getAptField(first, "address").trim() || first.building }).addTo(map);
@@ -2715,68 +2735,178 @@ export const App: React.FC = () => {
     setTimeout(() => map.invalidateSize(true), 120);
   }, [route, showcaseMode, apartments.length, heroMapLocations, activeShowcaseApt, lang, currency]);
 
-  // Expand Map Dialog (#dialog-expand-map) — Dynamically Switches Map Tile Language & Currency
+  // Gentle Auto-Slide on Homepage Hero Photo Showcase (5.4s calm rhythm, pauses on touch/hover/modals)
   useEffect(() => {
-    if (!expandMapOpen || typeof L === "undefined" || !expandDialogApt) return;
+    if (route !== "/" || showcaseUnits.length <= 1 || showcasePaused || expandMapOpen || mobileMenuOpen || savedSheetOpen || contactSheetOpen) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setShowcaseAptCode((prevCode) => {
+        const curIdx = Math.max(0, showcaseUnits.findIndex((u) => u.code === prevCode));
+        return (showcaseUnits[curIdx + 1] || showcaseUnits[0])?.code;
+      });
+    }, 5400);
+    return () => window.clearInterval(timer);
+  }, [route, showcaseUnits, showcasePaused, expandMapOpen, mobileMenuOpen, savedSheetOpen, contactSheetOpen]);
+
+  // Expand Map Dialog (#dialog-expand-map) — Effect A: Mount Smooth 60fps Map ONCE (Zero Flicker on Pin Switch!)
+  useEffect(() => {
+    if (!expandMapOpen || typeof L === "undefined") {
+      setExpandClusterCodes(null);
+      return;
+    }
 
     const timer = window.setTimeout(() => {
       const el = document.getElementById("dialog-expand-map");
       if (!el) return;
-      const targetPoint = getExactLocation(expandDialogApt);
+      if (expandMapRef.current) {
+        expandMapRef.current.remove();
+        expandMapRef.current = null;
+      }
+
+      const initialApt = baseExpandMapUnits.find((a) => a.code === expandMapAptCode) || baseExpandMapUnits[0];
+      const targetPoint = initialApt ? getExactLocation(initialApt) : null;
+      const initialZoom = targetPoint && expandMapAptCode ? 14 : 13;
 
       const map = L.map(el, {
-        zoomControl: true,
+        zoomControl: false,
         attributionControl: false,
-        scrollWheelZoom: true
-      }).setView(targetPoint ?? DANANG_MAP_CENTER, targetPoint ? 16 : 13);
+        scrollWheelZoom: true,
+        dragging: true,
+        touchZoom: true,
+        bounceAtZoomLimits: true,
+        inertia: true,
+        inertiaDeceleration: 2400,
+        zoomSnap: 0.5
+      }).setView(targetPoint ?? DANANG_MAP_CENTER, initialZoom);
+
       expandMapRef.current = map;
+      expandMarkersLayerRef.current = L.layerGroup().addTo(map);
+      setExpandMapZoom(initialZoom);
 
       L.tileLayer(getGoogleMapTileUrl(lang), {
         attribution: "",
         maxZoom: 19
       }).addTo(map);
 
-      const bounds: [number, number][] = [];
-      expandMapUnits.forEach((apt) => {
-        const point = getExactLocation(apt);
-        if (!point) return;
-        bounds.push(point);
-        const isCurrent = apt.code === expandDialogApt.code;
-
-        const icon = L.divIcon({
-          className: "homii-pin-wrap",
-          html: `<div class="homii-map-pin ${isCurrent ? "active" : ""}">${formatPinPrice(apt.priceUsd, false, apt.priceVnd)}</div>`,
-          iconSize: [84, 30],
-          iconAnchor: [42, 15]
-        });
-
-        const marker = L.marker(point, {
-          icon, title: getAptField(apt, "address").trim() || apt.building, zIndexOffset: isCurrent ? 1000 : 0
-        }).addTo(map);
-        marker.bindPopup(createMapPopup(apt));
-        marker.on("click", () => setExpandMapAptCode(apt.code));
-        if (isCurrent) marker.openPopup();
+      map.on("zoomend", () => {
+        setExpandMapZoom(Math.round(map.getZoom()));
       });
 
-      if (searchedLandmarkPin) {
-        const spotIcon = L.divIcon({
-          className: "homii-pin-wrap",
-          html: `<div style="background:#b8894a;color:#fff;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:800;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,0.28);border:2px solid #fff;">${searchedLandmarkPin.label}</div>`,
-          iconSize: [140, 28],
-          iconAnchor: [70, 14]
-        });
-        L.marker([searchedLandmarkPin.lat, searchedLandmarkPin.lng], { icon: spotIcon, zIndexOffset: 1500 }).addTo(map);
-      }
-
       map.invalidateSize(true);
-      if (!targetPoint && bounds.length > 0) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
+      if (!targetPoint || !expandMapAptCode) {
+        const pts = baseExpandMapUnits.map((u) => getExactLocation(u)).filter(Boolean) as [number, number][];
+        if (pts.length > 0) map.fitBounds(pts, { padding: [46, 46], maxZoom: 13 });
+      }
     }, 80);
+
     return () => {
       window.clearTimeout(timer);
+      expandMarkersLayerRef.current = null;
       expandMapRef.current?.remove();
       expandMapRef.current = null;
     };
-  }, [expandMapOpen, expandDialogApt, expandMapUnits, lang, currency, searchedLandmarkPin]);
+  }, [expandMapOpen, lang]);
+
+  // Expand Map Dialog (#dialog-expand-map) — Effect B: Zoom-Aware Dynamic Clustering & Zero-Popup Selection
+  useEffect(() => {
+    const map = expandMapRef.current;
+    const layer = expandMarkersLayerRef.current;
+    if (!expandMapOpen || !map || !layer || typeof L === "undefined") return;
+
+    layer.clearLayers();
+    const zoom = expandMapZoom || Math.round(map.getZoom() || 13);
+    // Zoom-responsive grid size: zoomed out -> spacious district bubbles; zoomed in -> individual tappable prices
+    const gridDeg = zoom <= 11 ? 0.028 : zoom === 12 ? 0.015 : zoom === 13 ? 0.008 : zoom === 14 ? 0.0038 : 0;
+
+    const clusters = new Map<string, { latSum: number; lngSum: number; units: Apartment[] }>();
+    baseExpandMapUnits.forEach((apt) => {
+      const pt = getExactLocation(apt);
+      if (!pt) return;
+      const key =
+        gridDeg > 0
+          ? `${Math.round(pt[0] / gridDeg)}:${Math.round(pt[1] / gridDeg)}`
+          : `${pt[0].toFixed(5)}:${pt[1].toFixed(5)}:${apt.code}`;
+      const existing = clusters.get(key);
+      if (existing) {
+        existing.latSum += pt[0];
+        existing.lngSum += pt[1];
+        existing.units.push(apt);
+      } else {
+        clusters.set(key, { latSum: pt[0], lngSum: pt[1], units: [apt] });
+      }
+    });
+
+    // Slight spiral jitter when zoomed >= 15 and multiple apartments share exact building coordinates
+    const coordSeen = new Map<string, number>();
+
+    clusters.forEach(({ latSum, lngSum, units }) => {
+      const avgLat = latSum / units.length;
+      const avgLng = lngSum / units.length;
+      const hasActive = Boolean(expandDialogApt && units.some((u) => u.code === expandDialogApt.code));
+
+      if (units.length > 1) {
+        const cheapest = units.reduce((b, u) => (u.priceUsd < b.priceUsd ? u : b), units[0]);
+        const icon = L.divIcon({
+          className: "homii-pin-wrap",
+          html: `<div class="kin-map-cluster-pin ${hasActive ? "active" : ""}">
+            <span class="kin-map-cluster-badge">${units.length}</span>
+            <span>${formatPinPrice(cheapest.priceUsd, true, cheapest.priceVnd)}</span>
+          </div>`,
+          iconSize: [108, 34],
+          iconAnchor: [54, 17]
+        });
+        const marker = L.marker([avgLat, avgLng], {
+          icon,
+          zIndexOffset: hasActive ? 1600 : 400
+        }).addTo(layer);
+        marker.on("click", (e: any) => {
+          if (e?.originalEvent) e.originalEvent.stopPropagation();
+          const sorted = [...units].sort((a, b) => a.priceUsd - b.priceUsd);
+          setExpandClusterCodes(sorted.map((u) => u.code));
+          setExpandMapAptCode(sorted[0].code);
+          map.flyTo([avgLat, avgLng], Math.min(16, Math.max(zoom + 2, 15)), { duration: 0.55 });
+        });
+      } else {
+        const apt = units[0];
+        const coordKey = `${avgLat.toFixed(4)}:${avgLng.toFixed(4)}`;
+        const dupIdx = coordSeen.get(coordKey) || 0;
+        coordSeen.set(coordKey, dupIdx + 1);
+        const angle = dupIdx * 2.1;
+        const radius = dupIdx === 0 ? 0 : 0.00022 * Math.ceil(dupIdx / 2);
+        const finalLat = avgLat + Math.sin(angle) * radius;
+        const finalLng = avgLng + Math.cos(angle) * radius;
+        const isCurrent = expandDialogApt?.code === apt.code;
+
+        const icon = L.divIcon({
+          className: "homii-pin-wrap",
+          html: `<div class="kin-map-price-pill ${isCurrent ? "active" : ""}">${formatPinPrice(apt.priceUsd, false, apt.priceVnd)}</div>`,
+          iconSize: [86, 32],
+          iconAnchor: [43, 16]
+        });
+        const marker = L.marker([finalLat, finalLng], {
+          icon,
+          title: getAptField(apt, "address").trim() || apt.building,
+          zIndexOffset: isCurrent ? 2200 : 600
+        }).addTo(layer);
+        marker.on("click", (e: any) => {
+          if (e?.originalEvent) e.originalEvent.stopPropagation();
+          setExpandMapAptCode(apt.code);
+          map.panTo([finalLat, finalLng], { animate: true, duration: 0.35 });
+        });
+      }
+    });
+
+    if (searchedLandmarkPin) {
+      const spotIcon = L.divIcon({
+        className: "homii-pin-wrap",
+        html: `<div style="background:#b8894a;color:#fff;padding:5px 11px;border-radius:999px;font-size:11.5px;font-weight:800;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,0.28);border:2px solid #fff;">${searchedLandmarkPin.label}</div>`,
+        iconSize: [140, 28],
+        iconAnchor: [70, 14]
+      });
+      L.marker([searchedLandmarkPin.lat, searchedLandmarkPin.lng], { icon: spotIcon, zIndexOffset: 2500 }).addTo(layer);
+    }
+  }, [expandMapOpen, expandMapZoom, baseExpandMapUnits, expandDialogApt?.code, currency, searchedLandmarkPin, lang]);
 
   // Catalogue Page Map (/apartments & /areas/:slug) — Dynamically Switches Map Tile Language, Popup & Tourist Landmarks
   useEffect(() => {
@@ -3742,9 +3872,37 @@ export const App: React.FC = () => {
               {activeShowcaseApt && (
                 <div className="showcase-shell">
                   <div className={`showcase-main ${showcaseMode === "photo" ? "mode-photo-only" : ""}`}>
-                    {/* Left / Top Half: Photo Carousel + Explore CTA */}
-                    <div className="showcase-photo-side">
+                    {/* Left / Top Half: Gentle Auto-Slide Photo Carousel + Frosted Glass Caption + Touch Swipe */}
+                    <div
+                      className="showcase-photo-side"
+                      onMouseEnter={() => setShowcasePaused(true)}
+                      onMouseLeave={() => setShowcasePaused(false)}
+                      onTouchStart={(e) => {
+                        setShowcasePaused(true);
+                        const touch = e.touches[0];
+                        if (touch) showcaseTouchRef.current = { x: touch.clientX, y: touch.clientY };
+                      }}
+                      onTouchEnd={(e) => {
+                        const start = showcaseTouchRef.current;
+                        showcaseTouchRef.current = null;
+                        const touch = e.changedTouches[0];
+                        if (start && touch) {
+                          const dx = touch.clientX - start.x;
+                          const dy = touch.clientY - start.y;
+                          if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                            if (dx < 0) {
+                              setShowcaseAptCode((showcaseUnits[activeShowcaseAptIdx + 1] || showcaseUnits[0])?.code);
+                            } else {
+                              setShowcaseAptCode(showcaseUnits.at(activeShowcaseAptIdx - 1)?.code);
+                            }
+                          }
+                        }
+                        window.setTimeout(() => setShowcasePaused(false), 6500);
+                      }}
+                    >
                       <ApartmentPhoto
+                        key={activeShowcaseApt.code}
+                        className="showcase-photo-stage-img"
                         src={toSeoPhotoSrc(activeShowcaseApt.images?.[0], activeShowcaseApt, 0)}
                         alt={`${getLocalized(activeShowcaseApt.title)} — ${trArea(activeShowcaseApt.areaName)}, Đà Nẵng (${formatPrice(activeShowcaseApt)}) | KIN Estates`}
                         fetchPriority="high"
@@ -3780,7 +3938,11 @@ export const App: React.FC = () => {
                         type="button"
                         className="showcase-arrow-btn prev"
                         aria-label="Previous apartment"
-                        onClick={() => setShowcaseAptCode(showcaseUnits.at(activeShowcaseAptIdx - 1)?.code)}
+                        onClick={() => {
+                          setShowcasePaused(true);
+                          setShowcaseAptCode(showcaseUnits.at(activeShowcaseAptIdx - 1)?.code);
+                          window.setTimeout(() => setShowcasePaused(false), 6500);
+                        }}
                       >
                         ‹
                       </button>
@@ -3788,45 +3950,90 @@ export const App: React.FC = () => {
                         type="button"
                         className="showcase-arrow-btn next"
                         aria-label="Next apartment"
-                        onClick={() => setShowcaseAptCode((showcaseUnits[activeShowcaseAptIdx + 1] || showcaseUnits[0])?.code)}
+                        onClick={() => {
+                          setShowcasePaused(true);
+                          setShowcaseAptCode((showcaseUnits[activeShowcaseAptIdx + 1] || showcaseUnits[0])?.code);
+                          window.setTimeout(() => setShowcasePaused(false), 6500);
+                        }}
                       >
                         ›
                       </button>
 
                       <div className="showcase-photo-bottom-stack">
                         <div
-                          className="showcase-photo-OverlayCard"
+                          className="showcase-glass-caption"
                           onClick={() => openApartmentDetailModal(activeShowcaseApt)}
                         >
-                          <div style={{ minWidth: 0, flex: 1 }}>
-                            <div style={{ fontWeight: 700, fontSize: "0.98rem", color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                              {getLocalized(activeShowcaseApt.title)}
-                            </div>
-                            <div style={{ fontSize: "0.8rem", color: "var(--text-secondary)", marginTop: "2px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                              {trArea(activeShowcaseApt.areaName)} · {activeShowcaseApt.bedrooms} {tx("phòng ngủ", "BR", "室", "сп.", "침실", "LDK")} · {activeShowcaseApt.sizeM2} m²
-                            </div>
+                          <div className="showcase-glass-title">
+                            {getLocalized(activeShowcaseApt.title)}
                           </div>
-                          <div style={{ fontWeight: 800, fontSize: "1.12rem", color: "var(--bg-navy)", whiteSpace: "nowrap", flexShrink: 0 }}>
-                            {formatPrice(activeShowcaseApt)}
+                          <div className="showcase-glass-bottom">
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div className="showcase-glass-price">
+                                {formatPrice(activeShowcaseApt)}
+                              </div>
+                              <div className="showcase-glass-meta">
+                                {trArea(activeShowcaseApt.areaName)} · {activeShowcaseApt.bedrooms ?? 1} {tx("PN", "BR", "室", "сп.", "룸", "LDK")} · {activeShowcaseApt.sizeM2 ?? "—"} m²
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              className="showcase-glass-cta"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openApartmentDetailModal(activeShowcaseApt);
+                              }}
+                            >
+                              <span>{tx("Xem chi tiết", "View unit", "查看详情", "Подробнее", "상세 보기", "詳細")}</span>
+                              <span>→</span>
+                            </button>
                           </div>
                         </div>
-
-                        <button
-                          type="button"
-                          className="showcase-explore-cta-btn"
-                          onClick={() => openApartmentDetailModal(activeShowcaseApt)}
-                        >
-                          <span>{tx("Khám phá căn hộ", "Explore apartment", "查看公寓详情", "Смотреть квартиру", "아파트 상세 보기", "物件の詳細を見る")}</span>
-                          <span>→</span>
-                        </button>
                       </div>
+
+                      {showcaseUnits.length > 1 && (
+                        <div className="showcase-progress-track" aria-hidden="true">
+                          <div
+                            key={`${activeShowcaseApt.code}-${showcasePaused ? "p" : "r"}`}
+                            className={`showcase-progress-fill ${showcasePaused ? "is-paused" : ""}`}
+                          />
+                        </div>
+                      )}
                     </div>
 
-                    {/* Right / Bottom Half: Clean Interactive Map with Floating Preview Card & Conditional Price-Pin Popover */}
+                    {/* Right / Bottom Half: Clean Interactive Map (Desktop) & Zero-Clutter Fullscreen Map Launcher (Mobile) */}
                     {showcaseMode === "split" && (
                       <div className="showcase-map-side">
                         <div className={`showcase-map-canvas-wrap ${unlockedInlineMap === "hero" ? "" : "kin-map-scroll-safe"}`}>
                           <div id="hero-showcase-map" style={{ width: "100%", height: "100%" }} />
+
+                          {/* Mobile-Only Zero-Clutter Fullscreen Map Launch Overlay (Prevents Cramped Map + Scroll Trap) */}
+                          <div
+                            className="kin-home-map-launch-overlay"
+                            onClick={() => {
+                              setExpandClusterCodes(null);
+                              setExpandMapAptCode(activeShowcaseApt.code);
+                              setExpandMapOpen(true);
+                            }}
+                          >
+                            <span className="kin-home-map-launch-top">
+                              <IconMapPin size={13} />
+                              <span>{tx(`Bản đồ Đà Nẵng · ${apartments.length} BĐS`, `Da Nang Map · ${apartments.length} units`, `岘港地图 · ${apartments.length} 套`, `Карта Дананга · ${apartments.length}`, `다낭 지도 · ${apartments.length}건`, `ダナン地図・${apartments.length}件`)}</span>
+                            </span>
+                            <button
+                              type="button"
+                              className="kin-home-map-launch-cta"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setExpandClusterCodes(null);
+                                setExpandMapAptCode(activeShowcaseApt.code);
+                                setExpandMapOpen(true);
+                              }}
+                            >
+                              <span>🗺 {tx(`Mở bản đồ tương tác (${apartments.length} căn)`, `Open Interactive Map (${apartments.length})`, `打开交互大地图 (${apartments.length})`, `Открыть карту (${apartments.length})`, `전체 인터랙티브 지도 (${apartments.length})`, `インタラクティブ地図 (${apartments.length})`)}</span>
+                              <span>⤢</span>
+                            </button>
+                          </div>
 
                           <button
                             type="button"
@@ -7536,7 +7743,7 @@ export const App: React.FC = () => {
       />
 
       {/* ====================================================================
-          DIALOG 1: FULL-SCREEN EXPAND MAP DIALOG (Swipe-Down Handle to Dismiss)
+          DIALOG 1: AIRBNB-STYLE FULL-SCREEN INTERACTIVE MAP (1-Finger Pan + Clustering + Swipe Deck)
           ==================================================================== */}
       <SwipeBottomSheet
         open={Boolean(expandMapOpen && expandDialogApt)}
@@ -7544,149 +7751,324 @@ export const App: React.FC = () => {
         backdropClassName="homii-dialog-backdrop--map"
         sheetClassName="expand-map-dialog"
         ariaLabel={tx("Bản đồ căn hộ Đà Nẵng", "Da Nang residence map")}
-        showHandle={true}
+        showHandle={false}
         allowBodyDrag={false}
       >
-        {expandDialogApt && (
-          <>
-            <div className="expand-map-left" style={{ position: "relative" }}>
-              <div
-                style={{
-                  position: "absolute",
-                  top: "12px",
-                  left: "54px",
-                  right: "12px",
-                  zIndex: 500,
-                  display: "flex",
-                  gap: "6px",
-                  overflowX: "auto",
-                  scrollbarWidth: "none",
-                  pointerEvents: "auto"
-                }}
-              >
-                {TOURIST_QUICK_LANDMARKS.map((spot) => (
+        {expandDialogApt && (() => {
+          const selectAdjacentMapUnit = (dir: -1 | 1) => {
+            const nextUnit = dir > 0
+              ? (expandMapUnits[expandMapAptIdx + 1] || expandMapUnits[0])
+              : expandMapUnits.at(expandMapAptIdx - 1);
+            if (!nextUnit) return;
+            setExpandMapAptCode(nextUnit.code);
+            const pt = getExactLocation(nextUnit);
+            if (pt && expandMapRef.current) {
+              expandMapRef.current.panTo(pt, { animate: true, duration: 0.4 });
+            }
+          };
+
+          return (
+            <div className="kin-airbnb-map-shell">
+              <div className="kin-airbnb-map-stage">
+                {/* Floating Top Header + Quick Area/Landmark Chips */}
+                <div className="kin-airbnb-map-top">
+                  <div className="kin-airbnb-map-header">
+                    <div className="kin-airbnb-map-title-pill">
+                      <IconMap size={14} />
+                      <span>
+                        {tx(`Bản đồ Đà Nẵng · ${baseExpandMapUnits.length} BĐS`, `Da Nang Map · ${baseExpandMapUnits.length} units`, `岘港地图 · ${baseExpandMapUnits.length} 套`, `Карта Дананга · ${baseExpandMapUnits.length}`, `다낭 지도 · ${baseExpandMapUnits.length}건`, `ダナン地図・${baseExpandMapUnits.length}件`)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="kin-airbnb-map-close"
+                      onClick={() => setExpandMapOpen(false)}
+                      aria-label={tx("Đóng bản đồ", "Close map")}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <div className="kin-airbnb-map-chips">
+                    <button
+                      type="button"
+                      className={`kin-airbnb-map-chip ${!searchedLandmarkPin && !expandClusterCodes ? "active" : ""}`}
+                      onClick={() => {
+                        setExpandClusterCodes(null);
+                        setSearchedLandmarkPin(null);
+                        const pts = baseExpandMapUnits.map((u) => getExactLocation(u)).filter(Boolean) as [number, number][];
+                        if (pts.length && expandMapRef.current) {
+                          expandMapRef.current.fitBounds(pts, { padding: [46, 46], maxZoom: 13 });
+                        }
+                      }}
+                    >
+                      {tx(`Tất cả (${baseExpandMapUnits.length})`, `All (${baseExpandMapUnits.length})`, `全部 (${baseExpandMapUnits.length})`, `Все (${baseExpandMapUnits.length})`, `전체 (${baseExpandMapUnits.length})`, `すべて (${baseExpandMapUnits.length})`)}
+                    </button>
+                    {TOURIST_QUICK_LANDMARKS.map((spot) => (
+                      <button
+                        key={`exp-${spot.id}`}
+                        type="button"
+                        className={`kin-airbnb-map-chip ${searchedLandmarkPin?.lat === spot.lat ? "active" : ""}`}
+                        onClick={() => {
+                          setExpandClusterCodes(null);
+                          focusMapLandmark({ label: spot.label, lat: spot.lat, lng: spot.lng });
+                        }}
+                      >
+                        {spot.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Silky 1-Finger Pan & Pinch-Zoom Map Canvas */}
+                <div id="dialog-expand-map" style={{ width: "100%", height: "100%" }} />
+
+                {/* Floating Right Zoom + Reset Fit Controls */}
+                <div className="kin-airbnb-map-controls">
                   <button
-                    key={`exp-${spot.id}`}
                     type="button"
-                    onClick={() => focusMapLandmark({ label: spot.label, lat: spot.lat, lng: spot.lng })}
-                    style={{
-                      border: "1px solid rgba(22,25,30,0.16)",
-                      background: searchedLandmarkPin?.lat === spot.lat ? "#16191E" : "rgba(255,255,255,0.95)",
-                      color: searchedLandmarkPin?.lat === spot.lat ? "#fff" : "#16191E",
-                      borderRadius: "999px",
-                      padding: "5px 11px",
-                      fontSize: "0.75rem",
-                      fontWeight: 700,
-                      whiteSpace: "nowrap",
-                      cursor: "pointer",
-                      boxShadow: "0 4px 12px rgba(22,25,30,0.12)"
+                    className="kin-airbnb-map-ctrl-btn"
+                    aria-label="Zoom in"
+                    onClick={() => expandMapRef.current?.zoomIn()}
+                  >
+                    +
+                  </button>
+                  <button
+                    type="button"
+                    className="kin-airbnb-map-ctrl-btn"
+                    aria-label="Zoom out"
+                    onClick={() => expandMapRef.current?.zoomOut()}
+                  >
+                    −
+                  </button>
+                  <button
+                    type="button"
+                    className="kin-airbnb-map-ctrl-btn"
+                    aria-label={tx("Xem toàn bộ Đà Nẵng", "Fit all residences")}
+                    title={tx("Xem toàn bộ Đà Nẵng", "Fit all residences")}
+                    onClick={() => {
+                      setExpandClusterCodes(null);
+                      const pts = baseExpandMapUnits.map((u) => getExactLocation(u)).filter(Boolean) as [number, number][];
+                      if (pts.length && expandMapRef.current) {
+                        expandMapRef.current.fitBounds(pts, { padding: [46, 46], maxZoom: 13 });
+                      }
                     }}
                   >
-                    {spot.label}
+                    ◎
                   </button>
-                ))}
-              </div>
-              <div id="dialog-expand-map" style={{ width: "100%", height: "100%" }} />
-              <div className="expand-map-hint">
-                {tx("Chạm vào mức giá trên bản đồ để đổi căn hộ", "Tap any price pin on the map to switch residence", "点击地图上的价格标签切换房源", "Нажмите на цену на карте для смены квартиры", "지도의 가격 핀을 눌러 매물을 변경하세요", "地図上の価格ピンをタップして物件切替")}
-              </div>
-            </div>
-
-            <div className="expand-map-right">
-              <div className="kin-dialog-topbar">
-                <div className="kin-dialog-meta">
-                  <span className="kin-dialog-code-pill">{trArea(expandDialogApt.areaName)}</span>
-                  <span className="kin-dialog-loc-text">
-                    {tx("BẢN ĐỒ CĂN HỘ", "RESIDENCE MAP", "房源地图", "КАРТА КВАРТИР", "아파트 지도", "物件マップ")}
-                  </span>
                 </div>
-                <button
-                  type="button"
-                  className="kin-dialog-close-btn"
-                  onClick={() => setExpandMapOpen(false)}
-                  aria-label="Close modal"
-                >
-                  <span>{tx("Đóng", "Close", "关闭", "Закрыть", "닫기", "閉じる")}</span>
-                  <span className="kin-dialog-close-icon">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                      <line x1="18" y1="6" x2="6" y2="18" />
-                      <line x1="6" y1="6" x2="18" y2="18" />
-                    </svg>
-                  </span>
-                </button>
-              </div>
 
-              <div className="expand-map-right__scroll">
-                <div>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#FFFFFF", padding: "0.55rem 0.9rem", borderRadius: "14px", border: "1px solid rgba(22,25,30,0.08)", marginBottom: "1rem", boxShadow: "0 4px 12px rgba(22,25,30,0.04)" }}>
-                    <button
-                      type="button"
-                      onClick={() => setExpandMapAptCode(expandMapUnits.at(expandMapAptIdx - 1)?.code)}
-                      style={{ background: "#F5F1E8", border: "none", padding: "0.38rem 0.85rem", borderRadius: "999px", fontWeight: 800, fontSize: "0.82rem", cursor: "pointer", color: "#16191E" }}
-                    >
-                      ‹ {tx("Trước", "Prev", "上一套", "Пред.", "이전", "前へ")}
-                    </button>
-                    <strong style={{ fontSize: "0.82rem", fontFamily: "var(--font-mono)", color: "#8A683E" }}>
-                      {String(expandMapAptIdx + 1).padStart(2, "0")} / {String(expandMapUnits.length).padStart(2, "0")}
-                    </strong>
-                    <button
-                      type="button"
-                      onClick={() => setExpandMapAptCode((expandMapUnits[expandMapAptIdx + 1] || expandMapUnits[0])?.code)}
-                      style={{ background: "#F5F1E8", border: "none", padding: "0.38rem 0.85rem", borderRadius: "999px", fontWeight: 800, fontSize: "0.82rem", cursor: "pointer", color: "#16191E" }}
-                    >
-                      {tx("Tiếp", "Next", "下一套", "След.", "다음", "次へ")} ›
-                    </button>
-                  </div>
+                {/* Mobile Airbnb Bottom Swipeable Card Deck (All Other Map Pins Stay Visible Above!) */}
+                <div className="kin-airbnb-mobile-deck">
+                  <div className="kin-airbnb-deck-status">
+                    {expandClusterCodes ? (
+                      <button
+                        type="button"
+                        className="kin-airbnb-deck-pill"
+                        onClick={() => {
+                          setExpandClusterCodes(null);
+                          const pts = baseExpandMapUnits.map((u) => getExactLocation(u)).filter(Boolean) as [number, number][];
+                          if (pts.length && expandMapRef.current) {
+                            expandMapRef.current.fitBounds(pts, { padding: [46, 46], maxZoom: 13 });
+                          }
+                        }}
+                      >
+                        <span>{tx(`Cụm này (${expandMapUnits.length} căn) · Xem tất cả`, `Cluster (${expandMapUnits.length}) · Show all`, `此区域 (${expandMapUnits.length}) · 查看全部`, `Рядом (${expandMapUnits.length}) · Все`, `이 구역 (${expandMapUnits.length}) · 전체`, `この周辺 (${expandMapUnits.length}) · 全件`)}</span>
+                        <span>✕</span>
+                      </button>
+                    ) : (
+                      <span className="kin-airbnb-deck-pill" style={{ cursor: "default" }}>
+                        {tx("Vuốt thẻ hoặc chạm ghim để đổi căn", "Swipe card or tap any pin", "滑动卡片或点击地图标签切换", "Свайпните или нажмите на цену", "카드를 밀거나 핀을 눌러 변경", "スワイプまたはピンで物件切替")}
+                      </span>
+                    )}
 
-                  <div style={{ borderRadius: "18px", overflow: "hidden", aspectRatio: "16/10", marginBottom: "1rem", boxShadow: "0 12px 28px rgba(22,25,30,0.12)" }}>
-                    <ApartmentPhoto
-                      src={expandDialogApt.images?.[0]}
-                      alt={getLocalized(expandDialogApt.title)}
-                      unavailableText={photoUnavailable}
-                      fallbackStyle={fillPhotoSlot}
-                      style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                    />
-                  </div>
-
-                  <div style={{ fontSize: "0.74rem", fontWeight: 700, color: "var(--accent-bronze-dark)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "0.28rem" }}>
-                    {trArea(expandDialogApt.areaName)}{expandDialogApt.building ? ` · ${getAptField(expandDialogApt, "building")}` : ""}
-                  </div>
-                  <h3 style={{ fontFamily: "var(--font-serif)", fontSize: "1.32rem", lineHeight: 1.28, marginBottom: "0.55rem" }}>
-                    {getLocalized(expandDialogApt.title)}
-                  </h3>
-                  <div className="apt-location-details">
-                    <div>
-                      {expandDialogApt.address?.trim() && <strong>{getAptField(expandDialogApt, "address").trim()}</strong>}
-                      <span className="apt-location-status">{locationLabel(expandDialogApt)}</span>
+                    <div className="kin-airbnb-deck-nav">
+                      <button type="button" aria-label="Previous" onClick={() => selectAdjacentMapUnit(-1)}>‹</button>
+                      <span>{String(expandMapAptIdx + 1).padStart(2, "0")}/{String(expandMapUnits.length).padStart(2, "0")}</span>
+                      <button type="button" aria-label="Next" onClick={() => selectAdjacentMapUnit(1)}>›</button>
                     </div>
-                    {!getExactLocation(expandDialogApt) && getAddressSearchUrl(expandDialogApt) &&
-                      renderLocationAction(expandDialogApt, "apt-detail-map-jump-btn")}
                   </div>
-                  <div style={{ fontSize: "0.86rem", color: "var(--text-secondary)", marginBottom: "0.9rem" }}>
-                    {expandDialogApt.bedrooms ?? "—"} {tx("phòng ngủ", "BR", "室", "сп.", "침실", "LDK")} · {expandDialogApt.sizeM2 ?? "—"} m² · {tx("Tầng", "Floor", "楼层", "Этаж", "층", "階")} {expandDialogApt.floor ?? "—"} {expandDialogApt.electricityRate && `· ${getAptField(expandDialogApt, "electricityRate")}`}
-                  </div>
-                  <div style={{ fontFamily: "var(--font-serif)", fontSize: "1.72rem", fontWeight: 800, color: "var(--bg-navy)", marginBottom: "1rem" }}>
-                    {formatPrice(expandDialogApt)}
-                  </div>
-                </div>
 
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.55rem" }}>
-                  <button
-                    type="button"
-                    className="btn-luxe btn-luxe--navy"
-                    style={{ width: "100%", padding: "0.92rem" }}
+                  <div
+                    className="kin-airbnb-card"
+                    onTouchStart={(e) => {
+                      const t0 = e.touches[0];
+                      if (t0) expandDeckTouchRef.current = { x: t0.clientX, y: t0.clientY };
+                    }}
+                    onTouchEnd={(e) => {
+                      const start = expandDeckTouchRef.current;
+                      expandDeckTouchRef.current = null;
+                      const t1 = e.changedTouches[0];
+                      if (start && t1) {
+                        const dx = t1.clientX - start.x;
+                        const dy = t1.clientY - start.y;
+                        if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+                          selectAdjacentMapUnit(dx < 0 ? 1 : -1);
+                        }
+                      }
+                    }}
                     onClick={() => {
                       setExpandMapOpen(false);
                       openApartmentDetailModal(expandDialogApt);
                     }}
                   >
-                    <span>{tx("Khám phá chi tiết & Đặt lịch xem →", "Explore Details & Book Viewing →", "查看公寓完整详情与预约 →", "Подробнее и запись на просмотр →", "상세 정보 및 투어 예약 →", "詳細確認・内覧予約 →")}</span>
+                    <div className="kin-airbnb-card__thumb">
+                      <ApartmentPhoto
+                        src={toSeoPhotoSrc(expandDialogApt.images?.[0], expandDialogApt, 0)}
+                        alt={getLocalized(expandDialogApt.title)}
+                        unavailableText={photoUnavailable}
+                        fallbackStyle={fillPhotoSlot}
+                      />
+                      <button
+                        type="button"
+                        className={`kin-airbnb-card__save ${savedCodes.includes(expandDialogApt.code) ? "saved" : ""}`}
+                        aria-label="Save residence"
+                        onClick={(e) => toggleSave(e, expandDialogApt.code)}
+                      >
+                        {savedCodes.includes(expandDialogApt.code) ? "♥" : "♡"}
+                      </button>
+                    </div>
+                    <div className="kin-airbnb-card__body">
+                      <div>
+                        <div className="kin-airbnb-card__area">
+                          {trArea(expandDialogApt.areaName)}{expandDialogApt.building ? ` · ${getAptField(expandDialogApt, "building")}` : ""}
+                        </div>
+                        <div className="kin-airbnb-card__title">
+                          {getLocalized(expandDialogApt.title)}
+                        </div>
+                        <div className="kin-airbnb-card__meta">
+                          {expandDialogApt.bedrooms ?? "—"} {tx("PN", "BR", "室", "сп.", "룸", "LDK")} · {expandDialogApt.sizeM2 ?? "—"} m²{expandDialogApt.address?.trim() ? ` · ${getAptField(expandDialogApt, "address").trim()}` : ""}
+                        </div>
+                      </div>
+                      <div className="kin-airbnb-card__foot">
+                        <div className="kin-airbnb-card__price">{formatPrice(expandDialogApt)}</div>
+                        <button
+                          type="button"
+                          className="kin-airbnb-card__cta"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setExpandMapOpen(false);
+                            openApartmentDetailModal(expandDialogApt);
+                          }}
+                        >
+                          {tx("Xem chi tiết →", "Details →", "查看详情 →", "Подробнее →", "상세 →", "詳細 →")}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Desktop Spacious Preview Sidebar */}
+              <div className="expand-map-right">
+                <div className="kin-dialog-topbar">
+                  <div className="kin-dialog-meta">
+                    <span className="kin-dialog-code-pill">{trArea(expandDialogApt.areaName)}</span>
+                    <span className="kin-dialog-loc-text">
+                      {tx("BẢN ĐỒ CĂN HỘ", "RESIDENCE MAP", "房源地图", "КАРТА КВАРТИР", "아파트 지도", "物件マップ")}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="kin-dialog-close-btn"
+                    onClick={() => setExpandMapOpen(false)}
+                    aria-label="Close modal"
+                  >
+                    <span>{tx("Đóng", "Close", "关闭", "Закрыть", "닫기", "閉じる")}</span>
+                    <span className="kin-dialog-close-icon">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                      </svg>
+                    </span>
                   </button>
+                </div>
+
+                <div className="expand-map-right__scroll">
+                  <div>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#FFFFFF", padding: "0.55rem 0.9rem", borderRadius: "14px", border: "1px solid rgba(22,25,30,0.08)", marginBottom: "1rem", boxShadow: "0 4px 12px rgba(22,25,30,0.04)" }}>
+                      <button
+                        type="button"
+                        onClick={() => selectAdjacentMapUnit(-1)}
+                        style={{ background: "#F5F1E8", border: "none", padding: "0.38rem 0.85rem", borderRadius: "999px", fontWeight: 800, fontSize: "0.82rem", cursor: "pointer", color: "#16191E" }}
+                      >
+                        ‹ {tx("Trước", "Prev", "上一套", "Пред.", "이전", "前へ")}
+                      </button>
+                      <strong style={{ fontSize: "0.82rem", fontFamily: "var(--font-mono)", color: "#8A683E" }}>
+                        {String(expandMapAptIdx + 1).padStart(2, "0")} / {String(expandMapUnits.length).padStart(2, "0")}
+                      </strong>
+                      <button
+                        type="button"
+                        onClick={() => selectAdjacentMapUnit(1)}
+                        style={{ background: "#F5F1E8", border: "none", padding: "0.38rem 0.85rem", borderRadius: "999px", fontWeight: 800, fontSize: "0.82rem", cursor: "pointer", color: "#16191E" }}
+                      >
+                        {tx("Tiếp", "Next", "下一套", "След.", "다음", "次へ")} ›
+                      </button>
+                    </div>
+
+                    {expandClusterCodes && (
+                      <button
+                        type="button"
+                        onClick={() => setExpandClusterCodes(null)}
+                        style={{ width: "100%", marginBottom: "0.85rem", padding: "0.48rem 0.8rem", borderRadius: "10px", border: "1px solid rgba(168,124,81,0.3)", background: "#FDF8F2", color: "var(--accent-bronze-dark)", fontWeight: 700, fontSize: "0.78rem", cursor: "pointer" }}
+                      >
+                        {tx(`Đang lọc ${expandMapUnits.length} căn trong cụm · Hiện lại tất cả (${baseExpandMapUnits.length}) ✕`, `Showing ${expandMapUnits.length} units in cluster · Show all (${baseExpandMapUnits.length}) ✕`)}
+                      </button>
+                    )}
+
+                    <div style={{ borderRadius: "18px", overflow: "hidden", aspectRatio: "16/10", marginBottom: "1rem", boxShadow: "0 12px 28px rgba(22,25,30,0.12)" }}>
+                      <ApartmentPhoto
+                        src={toSeoPhotoSrc(expandDialogApt.images?.[0], expandDialogApt, 0)}
+                        alt={getLocalized(expandDialogApt.title)}
+                        unavailableText={photoUnavailable}
+                        fallbackStyle={fillPhotoSlot}
+                        style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                      />
+                    </div>
+
+                    <div style={{ fontSize: "0.74rem", fontWeight: 700, color: "var(--accent-bronze-dark)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "0.28rem" }}>
+                      {trArea(expandDialogApt.areaName)}{expandDialogApt.building ? ` · ${getAptField(expandDialogApt, "building")}` : ""}
+                    </div>
+                    <h3 style={{ fontFamily: "var(--font-serif)", fontSize: "1.32rem", lineHeight: 1.28, marginBottom: "0.55rem" }}>
+                      {getLocalized(expandDialogApt.title)}
+                    </h3>
+                    <div className="apt-location-details">
+                      <div>
+                        {expandDialogApt.address?.trim() && <strong>{getAptField(expandDialogApt, "address").trim()}</strong>}
+                        <span className="apt-location-status">{locationLabel(expandDialogApt)}</span>
+                      </div>
+                      {!getExactLocation(expandDialogApt) && getAddressSearchUrl(expandDialogApt) &&
+                        renderLocationAction(expandDialogApt, "apt-detail-map-jump-btn")}
+                    </div>
+                    <div style={{ fontSize: "0.86rem", color: "var(--text-secondary)", marginBottom: "0.9rem" }}>
+                      {expandDialogApt.bedrooms ?? "—"} {tx("phòng ngủ", "BR", "室", "сп.", "침실", "LDK")} · {expandDialogApt.sizeM2 ?? "—"} m² · {tx("Tầng", "Floor", "楼层", "Этаж", "층", "階")} {expandDialogApt.floor ?? "—"} {expandDialogApt.electricityRate && `· ${getAptField(expandDialogApt, "electricityRate")}`}
+                    </div>
+                    <div style={{ fontFamily: "var(--font-serif)", fontSize: "1.72rem", fontWeight: 800, color: "var(--bg-navy)", marginBottom: "1rem" }}>
+                      {formatPrice(expandDialogApt)}
+                    </div>
+                  </div>
+
+                  <div style={{ display: "flex", flexDirection: "column", gap: "0.55rem" }}>
+                    <button
+                      type="button"
+                      className="btn-luxe btn-luxe--navy"
+                      style={{ width: "100%", padding: "0.92rem" }}
+                      onClick={() => {
+                        setExpandMapOpen(false);
+                        openApartmentDetailModal(expandDialogApt);
+                      }}
+                    >
+                      <span>{tx("Khám phá chi tiết & Đặt lịch xem →", "Explore Details & Book Viewing →", "查看公寓完整详情与预约 →", "Подробнее и запись на просмотр →", "상세 정보 및 투어 예약 →", "詳細確認・内覧予約 →")}</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
-          </>
-        )}
+          );
+        })()}
       </SwipeBottomSheet>
 
       {/* ====================================================================
