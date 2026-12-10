@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { CustomSelect, SelectOption } from "./components/CustomSelect";
 import {
   IconHome,
@@ -290,10 +291,10 @@ const UI_TEXT: Record<Lang, {
     nav_guides: "Cẩm nang",
     nav_about: "Về chúng tôi",
     btn_find: "Tìm nhà phù hợp",
-    hero_eyebrow: "KIN ESTATES ĐÀ NẴNG · CĂN HỘ, NHÀ NGUYÊN CĂN & BIỆT THỰ DÀI HẠN",
+    hero_eyebrow: "KIN ESTATES ĐÀ NẴNG · BĐS DÀI HẠN KIỂM ĐỊNH",
     hero_title: "KIN Estates <em>Đà Nẵng</em> — Căn hộ, nhà nguyên căn &amp; biệt thự cho thuê.",
-    hero_sub: "KIN Estates Đà Nẵng (kinestatesdanang.com) tuyển chọn căn hộ chung cư, căn hộ dịch vụ, nhà nguyên căn, penthouse và biệt thự hồ bơi theo ngân sách của bạn — giá trực tiếp chủ nhà, kiểm định thực tế ánh sáng, độ ồn và hỗ trợ trọn gói tạm trú NA17.",
-    search_placeholder: "Toà nhà, khu vực (VD: The Panoma, Filmore, Hiyori...)",
+    hero_sub: "Tuyển chọn căn hộ chung cư, căn hộ dịch vụ, nhà nguyên căn và biệt thự hồ bơi Đà Nẵng — giá trực tiếp chủ nhà, kiểm định thực tế và hỗ trợ tạm trú NA17.",
+    search_placeholder: "Tìm khu vực, tòa nhà, số phòng...",
     search_btn: "Tìm"
   },
   en: {
@@ -303,10 +304,10 @@ const UI_TEXT: Record<Lang, {
     nav_guides: "Guides",
     nav_about: "About us",
     btn_find: "Find my home",
-    hero_eyebrow: "KIN ESTATES DA NANG · ARCHITECTURAL APARTMENTS, HOUSES & VILLAS",
+    hero_eyebrow: "KIN ESTATES DA NANG · VERIFIED LONG-TERM RENTALS",
     hero_title: "KIN Estates <em>Da Nang</em> — Apartments, Houses &amp; Pool Villas for Rent.",
-    hero_sub: "KIN Estates Da Nang (kinestatesdanang.com) curates long-term condos, serviced apartments, whole houses, penthouses, and pool villas—physically auditing natural light, acoustics, workspaces, and Form NA17 registration.",
-    search_placeholder: "Search building or district (The Panoma, Filmore, Hiyori...)",
+    hero_sub: "Verified long-term condos, serviced apartments, whole houses & pool villas in Da Nang — direct owner pricing, on-site audits & Form NA17 support.",
+    search_placeholder: "Search area, building, bedrooms...",
     search_btn: "Search"
   },
   zh: {
@@ -316,10 +317,10 @@ const UI_TEXT: Record<Lang, {
     nav_guides: "生活指南",
     nav_about: "关于我们",
     btn_find: "定制房源",
-    hero_eyebrow: "KIN ESTATES 岘港 · 高端建筑公寓与长期别墅租赁",
+    hero_eyebrow: "KIN ESTATES 岘港 · 实拍长租公寓与别墅",
     hero_title: "KIN Estates <em>岘港</em> — 精选公寓、独栋住宅与泳池别墅长租。",
-    hero_sub: "KIN Estates 岘港 (kinestatesdanang.com) 根据您的预算精选河景与海景公寓，实地检测采光、隔音、办公桌与国家电网电价，协助办理暂住登记。",
-    search_placeholder: "搜索大楼或区域 (The Panoma, Filmore, Hiyori...)",
+    hero_sub: "精选岘港美溪海滩与韩江精装公寓、平价套房及泳池别墅 — 房东直租透明价，实地核验并协助办理 NA17 暂住登记。",
+    search_placeholder: "搜索区域、大楼或居室...",
     search_btn: "搜索"
   },
   ru: {
@@ -329,10 +330,10 @@ const UI_TEXT: Record<Lang, {
     nav_guides: "Гиды",
     nav_about: "О нас",
     btn_find: "Подобрать",
-    hero_eyebrow: "KIN ESTATES ДАНАНГ · АРХИТЕКТУРНЫЕ РЕЗИДЕНЦИИ И ДОЛГОСРОЧНАЯ АРЕНДА",
+    hero_eyebrow: "KIN ESTATES ДАНАНГ · ПРОВЕРЕННАЯ АРЕНДА",
     hero_title: "KIN Estates <em>Дананг</em> — Аренда квартир, домов и вилл.",
-    hero_sub: "KIN Estates Da Nang (kinestatesdanang.com) подбирает апартаменты, пентхаусы и виллы под ваш бюджет и ритм жизни — лично проверяем свет, тишину, рабочее место и оформляем регистрацию.",
-    search_placeholder: "Здание или район (The Panoma, Filmore, Hiyori...)",
+    hero_sub: "Проверенные квартиры, студии, дома и виллы в Дананге напрямую от владельцев — личная проверка жилья и помощь с регистрацией NA17.",
+    search_placeholder: "Район, ЖК или кол-во спален...",
     search_btn: "Найти"
   },
   ko: {
@@ -342,10 +343,10 @@ const UI_TEXT: Record<Lang, {
     nav_guides: "가이드",
     nav_about: "회사 소개",
     btn_find: "맞춤 집 찾기",
-    hero_eyebrow: "KIN ESTATES 다낭 · 프리미엄 건축 레지던스 및 장기 임대",
+    hero_eyebrow: "KIN ESTATES 다낭 · 실매물 장기 임대",
     hero_title: "KIN Estates <em>다낭</em> — 장기 임대 아파트·단독주택·풀빌라.",
-    hero_sub: "KIN Estates 다낭 (kinestatesdanang.com)은 예산과 라이프스타일에 맞춘 다낭 한강뷰·미케비치 아파트 및 풀빌라를 엄선하며 채광, 방음, 업무 공간 실사 및 거주 등록을 완벽 지원합니다.",
-    search_placeholder: "건물명 또는 지역 검색 (The Panoma, Filmore, Hiyori...)",
+    hero_sub: "미케비치·안트엉·한강뷰 풀옵션 아파트, 한달살기 숙소 및 풀빌라 엄선 — 집주인 직거래 정찰가와 공안 거주 등록(NA17) 지원.",
+    search_placeholder: "지역, 건물명, 침실 수 검색...",
     search_btn: "검색"
   },
   ja: {
@@ -355,10 +356,10 @@ const UI_TEXT: Record<Lang, {
     nav_guides: "ガイド",
     nav_about: "私たちについて",
     btn_find: "お部屋探し",
-    hero_eyebrow: "KIN ESTATES ダナン · 建築レジデンス＆長期賃貸アパートメント",
+    hero_eyebrow: "KIN ESTATES ダナン · 現地確認済み長期賃貸",
     hero_title: "KIN Estates <em>ダナン</em> — 長期賃貸アパート・一軒家・ヴィラ。",
-    hero_sub: "KIN Estates ダナン（kinestatesdanang.com）はご予算に合わせて高級アパート・ヴィラを厳選。自然光、防音、ワークデスクを現地確認し、滞在登録までサポートします。",
-    search_placeholder: "建物名・エリアで検索 (The Panoma, Filmore, Hiyori...)",
+    hero_sub: "ダナンの家具付きアパート・マンスリー・プール付きヴィラを厳選。オーナー直接価格・現地確認・NA17滞在登録までサポート。",
+    search_placeholder: "エリア・建物名・間取りで検索...",
     search_btn: "検索"
   }
 };
@@ -925,6 +926,11 @@ export const App: React.FC = () => {
   const [currency, setCurrency] = useState<Currency>(initialLang === "vi" ? "VND" : "USD");
   const [langMenuOpen, setLangMenuOpen] = useState<boolean>(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const [saveToast, setSaveToast] = useState<{ added: boolean; count: number } | null>(null);
+  const saveToastTimerRef = useRef<number | null>(null);
+  const [unlockedInlineMap, setUnlockedInlineMap] = useState<"hero" | "catalogue" | "detail" | null>(null);
+  const isTouchMobileViewport = () =>
+    typeof window !== "undefined" && window.matchMedia("(max-width: 920px)").matches;
   const [savedSheetOpen, setSavedSheetOpen] = useState<boolean>(false);
   const [contactSheetOpen, setContactSheetOpen] = useState<boolean>(false);
   const [copiedHotline, setCopiedHotline] = useState<boolean>(false);
@@ -2133,9 +2139,14 @@ export const App: React.FC = () => {
 
   const toggleSave = (e: React.MouseEvent, code: string) => {
     e.stopPropagation();
-    setSavedCodes((prev) =>
-      prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]
-    );
+    setSavedCodes((prev) => {
+      const exists = prev.includes(code);
+      const next = exists ? prev.filter((c) => c !== code) : [...prev, code];
+      if (saveToastTimerRef.current) window.clearTimeout(saveToastTimerRef.current);
+      setSaveToast({ added: !exists, count: next.length });
+      saveToastTimerRef.current = window.setTimeout(() => setSaveToast(null), 3200);
+      return next;
+    });
   };
 
   const compareClientApartmentPriority = (a: Apartment, b: Apartment): number => {
@@ -2173,16 +2184,20 @@ export const App: React.FC = () => {
   const activeShowcaseApt = showcaseUnits[activeShowcaseAptIdx] || apartments[0];
   const heroMapLocations = React.useMemo(() => {
     const locations = new Map<string, { point: [number, number]; units: Apartment[] }>();
+    const compactCluster = isTouchMobileViewport();
     for (const apt of apartments) {
       const point = getExactLocation(apt);
       if (!point) continue;
-      const key = JSON.stringify([apt.building, ...point]);
+      // On mobile screens, cluster pins within ~550m grid cells so 40 dark price badges never pile on top of each other
+      const key = compactCluster
+        ? `${Math.round(point[0] / 0.0055)}:${Math.round(point[1] / 0.0055)}`
+        : JSON.stringify([apt.building, ...point]);
       const location = locations.get(key);
       if (location) location.units.push(apt);
       else locations.set(key, { point, units: [apt] });
     }
     return [...locations.values()];
-  }, [apartments]);
+  }, [apartments, fbIsMobile]);
   const heroPinUnits = heroMapLocations.find(({ units }) => units.includes(activeShowcaseApt))?.units ?? [];
 
   const trPropType = (rawType?: string): string => {
@@ -2646,10 +2661,13 @@ export const App: React.FC = () => {
     if (!el) return;
 
     if (!heroMapRef.current) {
+      const lockDrag = isTouchMobileViewport();
       heroMapRef.current = L.map("hero-showcase-map", {
         zoomControl: false,
         attributionControl: false,
-        scrollWheelZoom: false
+        scrollWheelZoom: false,
+        dragging: !lockDrag,
+        tap: false
       }).setView(DANANG_MAP_CENTER, 13);
       heroMapRef.current.on("click", () => {
         setMapPinListOpen(false);
@@ -2775,10 +2793,13 @@ export const App: React.FC = () => {
       const el = document.getElementById("catalogue-page-map");
       if (!el) return;
       if (!catMapRef.current) {
+        const lockDrag = isTouchMobileViewport();
         catMapRef.current = L.map("catalogue-page-map", {
           zoomControl: true,
           attributionControl: false,
-          scrollWheelZoom: true
+          scrollWheelZoom: !lockDrag,
+          dragging: !lockDrag,
+          tap: false
         }).setView(DANANG_MAP_CENTER, 13);
         catMapRef.current.on("popupclose", () => {
           activeCatPopupCodeRef.current = null;
@@ -2889,10 +2910,13 @@ export const App: React.FC = () => {
       detailInlineMapRef.current = null;
 
       const pt = getExactLocation(currentDetailApt) ?? DANANG_MAP_CENTER;
+      const lockDrag = isTouchMobileViewport();
       const map = L.map(el, {
         zoomControl: true,
         attributionControl: false,
-        scrollWheelZoom: false
+        scrollWheelZoom: false,
+        dragging: !lockDrag,
+        tap: false
       }).setView(pt, 16);
       detailInlineMapRef.current = map;
 
@@ -2956,6 +2980,22 @@ export const App: React.FC = () => {
       }
     });
   }, [currentDetailApt?.code, activePhotoIdx, detailPhotos.length]);
+
+  useEffect(() => {
+    setUnlockedInlineMap(null);
+  }, [route]);
+
+  useEffect(() => {
+    if (!isTouchMobileViewport()) return;
+    const syncDrag = (mapInst: any, shouldEnable: boolean) => {
+      if (!mapInst?.dragging) return;
+      if (shouldEnable) mapInst.dragging.enable();
+      else mapInst.dragging.disable();
+    };
+    syncDrag(heroMapRef.current, unlockedInlineMap === "hero");
+    syncDrag(catMapRef.current, unlockedInlineMap === "catalogue");
+    syncDrag(detailInlineMapRef.current, unlockedInlineMap === "detail");
+  }, [unlockedInlineMap]);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -3478,89 +3518,134 @@ export const App: React.FC = () => {
           </div>
         </div>
 
-        {/* Mobile Drawer Backdrop Overlay — tap outside to dismiss cleanly */}
-        {mobileMenuOpen && (
-          <div
-            className="mobile-nav-backdrop"
-            aria-hidden="true"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-        )}
-
-        {/* Mobile Slide-Down Drawer Menu */}
-        <div className={`mobile-nav-drawer ${mobileMenuOpen ? "open" : ""}`}>
-          <div className="mobile-drawer-links">
-            <button
-              type="button"
-              className={`mobile-drawer-link ${activeNavPath === "/" ? "active" : ""}`}
-              onClick={() => navigate("/")}
-            >
-              <span>{tx("Trang chủ", "Home", "首页", "Главная", "홈", "ホーム")}</span>
-              <span>→</span>
-            </button>
-            {navItems.map((item) => (
-              <React.Fragment key={item.path}>
+        {/* Mobile Drawer & Backdrop Portaled to document.body (Never Dimmed or Trapped Inside Header) */}
+        {typeof document !== "undefined" &&
+          mobileMenuOpen &&
+          createPortal(
+            <>
+              <div
+                className="mobile-nav-backdrop"
+                aria-hidden="true"
+                onClick={() => setMobileMenuOpen(false)}
+              />
+              <div className="mobile-nav-drawer open" role="dialog" aria-label={tx("Menu điều hướng", "Navigation Menu")}>
                 <button
                   type="button"
-                  className={`mobile-drawer-link ${activeNavPath === item.path ? "active" : ""}`}
+                  className="mobile-drawer-saved-row"
                   onClick={() => {
-                    if (item.path === "/apartments") {
-                      setPropCategory("all");
-                      setArea("all");
-                    }
-                    navigate(item.path);
+                    setMobileMenuOpen(false);
+                    setSavedSheetOpen(true);
                   }}
                 >
-                  <span>{item.label}</span>
-                  <span>→</span>
+                  <span>♥ {tx("Căn hộ đã lưu của bạn", "Your Saved Residences", "已收藏的房源", "Сохранённые квартиры", "저장한 매물 목록", "保存した物件")}</span>
+                  <span className="mobile-drawer-saved-badge">{savedCodes.length}</span>
                 </button>
-                {item.path === "/apartments" && (
-                  <div className="mobile-drawer-cat-box">
-                    <div className="mobile-drawer-cat-head">
-                      {tx("Danh mục bất động sản", "Property Categories", "房源分类", "Категории жилья", "매물 유형별 보기", "物件カテゴリー")}
-                    </div>
-                    <div className="mobile-drawer-cat-grid">
-                      {categoryMenuItems.map((cat) => {
-                        const isCatActive = isCatalogueRoute && propCategory === cat.key && !activeAreaLanding;
-                        return (
-                          <button
-                            key={cat.key}
-                            type="button"
-                            className={`mobile-drawer-cat-btn ${isCatActive ? "active" : ""}`}
-                            onClick={() => {
-                              setPropCategory(cat.key);
-                              setArea("all");
-                              setMobileMenuOpen(false);
-                              navigate("/apartments");
-                            }}
-                          >
-                            {renderPropTypeIcon(cat.key, 14)}
-                            <span>{cat.label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </React.Fragment>
-            ))}
-          </div>
-          <button
-            type="button"
-            className="btn-luxe btn-luxe--navy"
-            style={{ width: "100%" }}
-            onClick={() => {
-              setMobileMenuOpen(false);
-              if (route !== "/") navigate("/");
-              setTimeout(() => {
-                document.getElementById("find-home-section")?.scrollIntoView({ behavior: "smooth" });
-              }, 120);
-            }}
-          >
-            <span>{t.btn_find}</span>
-            <IconArrowUpRight size={15} />
-          </button>
-        </div>
+
+                <div className="mobile-drawer-links">
+                  <button
+                    type="button"
+                    className={`mobile-drawer-link ${activeNavPath === "/" ? "active" : ""}`}
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      navigate("/");
+                    }}
+                  >
+                    <span>{tx("Trang chủ", "Home", "首页", "Главная", "홈", "ホーム")}</span>
+                    <span>→</span>
+                  </button>
+                  {navItems.map((item) => (
+                    <React.Fragment key={item.path}>
+                      <button
+                        type="button"
+                        className={`mobile-drawer-link ${activeNavPath === item.path ? "active" : ""}`}
+                        onClick={() => {
+                          if (item.path === "/apartments") {
+                            setPropCategory("all");
+                            setArea("all");
+                          }
+                          setMobileMenuOpen(false);
+                          navigate(item.path);
+                        }}
+                      >
+                        <span>{item.label}</span>
+                        <span>→</span>
+                      </button>
+                      {item.path === "/apartments" && (
+                        <div className="mobile-drawer-cat-box">
+                          <div className="mobile-drawer-cat-head">
+                            {tx("Danh mục bất động sản", "Property Categories", "房源分类", "Категории жилья", "매물 유형별 보기", "物件カテゴリー")}
+                          </div>
+                          <div className="mobile-drawer-cat-grid">
+                            {categoryMenuItems.map((cat) => {
+                              const isCatActive = isCatalogueRoute && propCategory === cat.key && !activeAreaLanding;
+                              return (
+                                <button
+                                  key={cat.key}
+                                  type="button"
+                                  className={`mobile-drawer-cat-btn ${isCatActive ? "active" : ""}`}
+                                  onClick={() => {
+                                    setPropCategory(cat.key);
+                                    setArea("all");
+                                    setMobileMenuOpen(false);
+                                    navigate("/apartments");
+                                  }}
+                                >
+                                  {renderPropTypeIcon(cat.key, 14)}
+                                  <span>{cat.label}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </React.Fragment>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="btn-luxe btn-luxe--navy"
+                  style={{ width: "100%", minHeight: "46px" }}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    if (route !== "/") navigate("/");
+                    setTimeout(() => {
+                      document.getElementById("find-home-section")?.scrollIntoView({ behavior: "smooth" });
+                    }, 120);
+                  }}
+                >
+                  <span>{t.btn_find}</span>
+                  <IconArrowUpRight size={15} />
+                </button>
+              </div>
+            </>,
+            document.body
+          )}
+
+        {/* Instant Save Feedback Toast — Direct Access to Saved Residences Sheet from Any Page */}
+        {typeof document !== "undefined" &&
+          saveToast &&
+          createPortal(
+            <div className="kin-save-toast" role="status" aria-live="polite">
+              <span>
+                {saveToast.added
+                  ? tx(`♥ Đã lưu (${saveToast.count})`, `♥ Saved (${saveToast.count})`, `♥ 已收藏 (${saveToast.count})`, `♥ Сохранено (${saveToast.count})`, `♥ 저장됨 (${saveToast.count})`, `♥ 保存済み (${saveToast.count})`)
+                  : tx("Đã bỏ khỏi danh sách lưu", "Removed from saved", "已取消收藏", "Удалено из избранного", "저장 목록에서 삭제됨", "保存を解除しました")}
+              </span>
+              {saveToast.added && (
+                <button
+                  type="button"
+                  className="kin-save-toast__btn"
+                  onClick={() => {
+                    setSaveToast(null);
+                    setSavedSheetOpen(true);
+                  }}
+                >
+                  {tx("Xem đã lưu →", "View saved →", "查看收藏 →", "Открыть →", "목록 보기 →", "一覧を見る →")}
+                </button>
+              )}
+            </div>,
+            document.body
+          )}
       </header>
 
       {/* ====================================================================
@@ -3624,6 +3709,8 @@ export const App: React.FC = () => {
 
                 <div className="kin-quick-pills">
                   {[
+                    { label: tx("Giá tốt ≤16tr", "Budget ≤$650", "平价房源", "Недорого", "가성비 월세", "格安物件"), slug: "/property/can-ho-gia-re" },
+                    { label: tx("Có hồ bơi", "With Pool", "带泳池", "С бассейном", "수영장", "プール付"), slug: "/property/can-ho-co-ho-boi" },
                     { label: tx("Căn hộ chung cư", "Condominiums", "电梯公寓", "ЖК / Кондо", "대단지 아파트", "コンドミニアム"), cat: "condo" },
                     { label: tx("Căn hộ thường", "Serviced Apts", "服务式公寓", "Апартаменты", "레지던스", "サービスアパート"), cat: "apartment" },
                     { label: tx("Nhà nguyên căn", "Whole Houses", "整栋住宅", "Дома", "단독주택", "一軒家"), cat: "house" },
@@ -3635,6 +3722,10 @@ export const App: React.FC = () => {
                       type="button"
                       className="kin-quick-pill"
                       onClick={() => {
+                        if (p.slug) {
+                          navigate(p.slug);
+                          return;
+                        }
                         setPropCategory(p.cat || "all");
                         setBedrooms(p.br || "all");
                         setArea("all");
@@ -3734,8 +3825,18 @@ export const App: React.FC = () => {
                     {/* Right / Bottom Half: Clean Interactive Map with Floating Preview Card & Conditional Price-Pin Popover */}
                     {showcaseMode === "split" && (
                       <div className="showcase-map-side">
-                        <div className="showcase-map-canvas-wrap">
+                        <div className={`showcase-map-canvas-wrap ${unlockedInlineMap === "hero" ? "" : "kin-map-scroll-safe"}`}>
                           <div id="hero-showcase-map" style={{ width: "100%", height: "100%" }} />
+
+                          <button
+                            type="button"
+                            className={`kin-map-interact-toggle ${unlockedInlineMap === "hero" ? "is-unlocked" : ""}`}
+                            onClick={() => setUnlockedInlineMap((prev) => (prev === "hero" ? null : "hero"))}
+                          >
+                            {unlockedInlineMap === "hero"
+                              ? tx("✓ Xong · Cuộn trang", "✓ Done · Scroll page", "✓ 完成 · 滚动页面", "✓ Готово", "✓ 완료 · 페이지 스크롤", "✓ 完了・スクロール")
+                              : tx("✋ Kéo bản đồ", "✋ Pan map", "✋ 拖动地图", "✋ Двигать карту", "✋ 지도 이동", "✋ 地図を動かす")}
+                          </button>
 
                           {/* Floating Apartment Preview Card Inside Map (Click to Open Room Details!) */}
                           <div
@@ -5143,7 +5244,22 @@ export const App: React.FC = () => {
                     ))}
                   </div>
                 </div>
-                <div id="catalogue-page-map" style={{ width: "100%", height: "100%" }} />
+                <div
+                  className={unlockedInlineMap === "catalogue" ? "" : "kin-map-scroll-safe"}
+                  style={{ position: "relative", width: "100%", height: "100%" }}
+                >
+                  <button
+                    type="button"
+                    className={`kin-map-interact-toggle ${unlockedInlineMap === "catalogue" ? "is-unlocked" : ""}`}
+                    style={{ top: "auto", bottom: "12px", right: "12px" }}
+                    onClick={() => setUnlockedInlineMap((prev) => (prev === "catalogue" ? null : "catalogue"))}
+                  >
+                    {unlockedInlineMap === "catalogue"
+                      ? tx("✓ Xong · Cuộn trang", "✓ Done · Scroll", "✓ 完成", "✓ Готово", "✓ 완료", "✓ 完了")
+                      : tx("✋ Kéo bản đồ", "✋ Pan map", "✋ 拖动地图", "✋ Двигать карту", "✋ 지도 이동", "✋ 地図を動かす")}
+                  </button>
+                  <div id="catalogue-page-map" style={{ width: "100%", height: "100%" }} />
+                </div>
               </div>
             </div>
           </div>
@@ -5716,7 +5832,21 @@ export const App: React.FC = () => {
                       </button>
                     </div>
                   </div>
-                  <div id="apt-detail-inline-map" style={{ width: "100%", height: "240px" }} />
+                  <div
+                    className={unlockedInlineMap === "detail" ? "" : "kin-map-scroll-safe"}
+                    style={{ position: "relative", width: "100%", height: "240px" }}
+                  >
+                    <button
+                      type="button"
+                      className={`kin-map-interact-toggle ${unlockedInlineMap === "detail" ? "is-unlocked" : ""}`}
+                      onClick={() => setUnlockedInlineMap((prev) => (prev === "detail" ? null : "detail"))}
+                    >
+                      {unlockedInlineMap === "detail"
+                        ? tx("✓ Xong · Cuộn trang", "✓ Done · Scroll", "✓ 完成", "✓ Готово", "✓ 완료", "✓ 完了")
+                        : tx("✋ Kéo bản đồ", "✋ Pan map", "✋ 拖动地图", "✋ Двигать карту", "✋ 지도 이동", "✋ 地図を動かす")}
+                    </button>
+                    <div id="apt-detail-inline-map" style={{ width: "100%", height: "240px" }} />
+                  </div>
                 </div>
               </div>
             </div>
