@@ -15,6 +15,12 @@ import {
   IconPenthouse
 } from "./components/Icons";
 import { DANANG_SEO_BUILDINGS, EXTRA_SEO_GUIDES } from "../services/seoExtendedContent";
+import {
+  SmoothPhoto,
+  SwipeBottomSheet,
+  FacebookPhotoLightbox,
+  CardPhotoCarousel
+} from "./MobileUiKit";
 
 declare const L: any;
 
@@ -249,48 +255,8 @@ type ApartmentPhotoProps = Pick<React.ImgHTMLAttributes<HTMLImageElement>, "src"
   fallbackStyle?: React.CSSProperties;
 };
 
-function ApartmentPhoto({ src, alt, unavailableText, fallbackStyle, ...imageProps }: ApartmentPhotoProps) {
-  const [useFallbackRaw, setUseFallbackRaw] = useState(false);
-  const [failedSource, setFailedSource] = useState<string>();
-  const rawTrimmed = src?.trim();
-  const mediaIdMatch = rawTrimmed?.match(/(?:^|--)([a-f0-9]{64})\.(?:jpe?g|png|webp)$/i);
-  const rawFallbackUrl = mediaIdMatch ? `/api/telegram/media/${mediaIdMatch[1].toLowerCase()}` : undefined;
-  const activeSource = useFallbackRaw && rawFallbackUrl ? rawFallbackUrl : rawTrimmed;
-
-  if (activeSource && activeSource !== failedSource) {
-    return (
-      <img
-        {...imageProps}
-        key={activeSource}
-        src={activeSource}
-        alt={alt}
-        decoding={imageProps.loading === "lazy" ? "async" : "auto"}
-        onError={() => {
-          if (!useFallbackRaw && rawFallbackUrl && activeSource !== rawFallbackUrl) {
-            setUseFallbackRaw(true);
-          } else {
-            setFailedSource(activeSource);
-          }
-        }}
-      />
-    );
-  }
-
-  return (
-    <span
-      className={imageProps.className}
-      role={alt ? "img" : undefined}
-      aria-label={alt ? `${alt}. ${unavailableText}` : undefined}
-      aria-hidden={alt ? undefined : true}
-      style={{
-        display: "grid", placeItems: "center", textAlign: "center", boxSizing: "border-box",
-        background: "var(--bg-sand, #E8E3D8)", color: "var(--text-primary, #16191E)",
-        fontSize: "0.75rem", padding: "0.35rem", ...fallbackStyle
-      }}
-    >
-      {unavailableText}
-    </span>
-  );
+function ApartmentPhoto(props: ApartmentPhotoProps) {
+  return <SmoothPhoto {...props} />;
 }
 
 const fillPhotoSlot: React.CSSProperties = { width: "100%", height: "100%" };
@@ -953,6 +919,9 @@ export const App: React.FC = () => {
   const [currency, setCurrency] = useState<Currency>(initialLang === "vi" ? "VND" : "USD");
   const [langMenuOpen, setLangMenuOpen] = useState<boolean>(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const [savedSheetOpen, setSavedSheetOpen] = useState<boolean>(false);
+  const [contactSheetOpen, setContactSheetOpen] = useState<boolean>(false);
+  const [copiedHotline, setCopiedHotline] = useState<boolean>(false);
 
   const [apartments, setApartments] = useState<Apartment[]>([]);
   const [catalogueLoaded, setCatalogueLoaded] = useState(false);
@@ -2945,6 +2914,33 @@ export const App: React.FC = () => {
     setFullscreenPhotoOpen(false);
   }, [detailRouteCode, Boolean(activePhotoSource)]);
 
+  // Preload adjacent apartment detail photos so swiping inline or fullscreen has 0ms lag
+  useEffect(() => {
+    if (!currentDetailApt || detailPhotos.length <= 1) return;
+    const indices = [
+      (activePhotoIdx + 1) % detailPhotos.length,
+      (activePhotoIdx - 1 + detailPhotos.length) % detailPhotos.length,
+      (activePhotoIdx + 2) % detailPhotos.length
+    ];
+    indices.forEach((i) => {
+      const url = toSeoPhotoSrc(detailPhotos[i], currentDetailApt, i);
+      if (url) {
+        const img = new Image();
+        img.decoding = "async";
+        img.src = url;
+      }
+    });
+  }, [currentDetailApt?.code, activePhotoIdx, detailPhotos.length]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileMenuOpen]);
+
   useEffect(() => {
     if (!fullscreenPhotoOpen) return;
     const prevOverflow = document.body.style.overflow;
@@ -3115,68 +3111,76 @@ export const App: React.FC = () => {
 
   const renderApartmentCard = (apt: Apartment) => {
     const title = getLocalized(apt.title);
-    const notes = getLocalized(apt.architecturalNotes);
     const isSaved = savedCodes.includes(apt.code);
     const isRented = apt.status === "Rented";
     const isReserved = apt.status === "Reserved";
     const isPinnedTop = Boolean(apt.isPinned) && !isRented;
     const isHouseOrVilla = apt.propertyType === "house" || apt.propertyType === "villa";
+    const cardPhotos = (apt.images || []).slice(0, 6).map((img, i) => toSeoPhotoSrc(img, apt, i));
+    const proxHint = getProximityHintText(apt);
+    const cleanAddress = apt.address && !/^https?:\/\//i.test(apt.address.trim()) ? getAptField(apt, "address") : "";
+    const statusLabel = isRented
+      ? tx("Đã thuê", "Rented", "已租", "Сдано", "임대완료", "成約済")
+      : isReserved
+        ? tx("Đã cọc", "Reserved", "已预订", "Бронь", "예약중", "予約中")
+        : tx("Trống", "Available", "可租", "Свободна", "공실", "空室");
+    const sizeVal = apt.sizeM2 != null ? `${apt.sizeM2} m²` : apt.landAreaM2 != null ? `${apt.landAreaM2} m²` : null;
 
     return (
       <article key={apt.code} className="apt-modern-card">
         <div>
-          <div className="apt-modern-card__media" onClick={() => openApartmentDetailModal(apt)}>
-            <ApartmentPhoto
-              src={toSeoPhotoSrc(apt.images?.[0], apt, 0)}
-              alt={`${title} — ${trArea(apt.areaName)}, Đà Nẵng (${formatPrice(apt)}) | KIN Estates`}
-              loading="lazy"
-              unavailableText={photoUnavailable} fallbackStyle={fillPhotoSlot}
-            />
+          <CardPhotoCarousel
+            photos={cardPhotos}
+            alt={`${title} — ${trArea(apt.areaName)}, Đà Nẵng (${formatPrice(apt)}) | KIN Estates`}
+            unavailableText={photoUnavailable}
+            onOpenDetail={() => openApartmentDetailModal(apt)}
+          >
             <div className="apt-modern-card__top-badges">
-              <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap" }}>
-                {isPinnedTop && (
-                  <span className="pill-badge-dark" style={{ background: "linear-gradient(135deg, #B8894A 0%, #8C6229 100%)", color: "#FFF", fontWeight: 800 }}>
-                    <span>★ {tx("Nổi bật", "Featured", "精选置顶", "Топ", "추천", "注目")}</span>
-                  </span>
-                )}
-                {isRented ? (
-                  <span className="pill-badge-dark" style={{ background: "rgba(155, 28, 28, 0.9)", color: "#FFF" }}>
-                    <span className="kin-status-dot kin-status-dot--rented" />
-                    <span>{tx("Đã thuê", "Rented", "已租", "Сдано", "임대완료", "成約済")}</span>
-                  </span>
-                ) : isReserved ? (
-                  <span className="pill-badge-dark" style={{ background: "rgba(161, 98, 7, 0.9)", color: "#FFF" }}>
-                    <span className="kin-status-dot kin-status-dot--reserved" />
-                    <span>{tx("Đã cọc", "Reserved", "已预订", "Бронь", "예약중", "予約中")}</span>
+              <div className="apt-card-badge-group">
+                {isPinnedTop ? (
+                  <span className="pill-badge-dark pill-badge-gold">
+                    <span>★ {tx("Nổi bật", "Featured", "精选", "Топ", "추천", "注目")}</span>
+                    <span className="pill-sep">·</span>
+                    <span>{trPropType(apt.propertyType)}</span>
                   </span>
                 ) : (
-                  <span className="pill-badge-dark" style={{ background: "rgba(18, 86, 62, 0.88)", color: "#FFF" }}>
-                    <span className="kin-status-dot kin-status-dot--avail" />
-                    <span>{tx("Đang trống", "Available", "可租", "Свободна", "공실", "空室")}</span>
+                  <span className="pill-badge-dark">
+                    <span
+                      className={`kin-status-dot ${
+                        isRented ? "kin-status-dot--rented" : isReserved ? "kin-status-dot--reserved" : "kin-status-dot--avail"
+                      }`}
+                    />
+                    <span>{statusLabel}</span>
+                    <span className="pill-sep">·</span>
+                    <span>{trPropType(apt.propertyType)}</span>
                   </span>
                 )}
-                <span className="pill-badge-dark">
-                  {renderPropTypeIcon(apt.propertyType, 12)}
-                  <span>{trPropType(apt.propertyType)}</span>
-                </span>
               </div>
+
               <button
                 type="button"
-                className={`save-heart-btn ${isSaved ? "saved" : ""}`}
+                className={`save-heart-circle ${isSaved ? "saved" : ""}`}
+                aria-label={isSaved ? tx("Bỏ lưu", "Remove saved") : tx("Lưu căn hộ", "Save residence")}
                 onClick={(e) => toggleSave(e, apt.code)}
               >
-                {isSaved
-                  ? tx("♥ Đã lưu", "♥ Saved", "♥ 已收藏", "♥ Сохранено", "♥ 저장됨", "♥ 保存済")
-                  : tx("♡ Lưu", "♡ Save", "♡ 收藏", "♡ Сохранить", "♡ 저장", "♡ 保存")}
+                <svg width="17" height="17" viewBox="0 0 24 24" fill={isSaved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                </svg>
               </button>
             </div>
+
             <div className="apt-modern-card__price-tag">{formatPrice(apt)}</div>
-          </div>
+          </CardPhotoCarousel>
 
           <div className="apt-modern-card__body" onClick={() => openApartmentDetailModal(apt)}>
-            <div className="apt-modern-card__loc">
-              {trArea(apt.areaName)}{apt.building ? ` · ${getAptField(apt, "building")}` : ""}
+            <div className="apt-card-eyebrow-row">
+              <span className="apt-modern-card__loc">
+                <IconMapPin size={12} />
+                <span>{trArea(apt.areaName)}</span>
+              </span>
+              {proxHint && <span className="apt-card-prox-tag">{proxHint}</span>}
             </div>
+
             <h3 className="apt-modern-card__title">
               <a
                 href={`/apartments/${encodeURIComponent(apt.code)}`}
@@ -3192,80 +3196,51 @@ export const App: React.FC = () => {
                 {title}
               </a>
             </h3>
-            {apt.address && !/^https?:\/\//i.test(apt.address.trim()) && (
-              <div style={{ fontSize: "0.76rem", color: "var(--text-muted)", marginBottom: "0.3rem", display: "flex", alignItems: "center", gap: "5px" }}>
-                <span style={{ color: "var(--accent-bronze-dark)", display: "inline-flex", flexShrink: 0 }}><IconMapPin size={13} /></span>
-                <span>{getAptField(apt, "address")}</span>
+
+            {cleanAddress && (
+              <div className="apt-card-address-line">
+                {cleanAddress}
               </div>
             )}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "4px", marginBottom: "0.45rem" }}>
-              {getApartmentLandmarks(apt).slice(0, 2).map((slug) => {
-                const spot = LANDMARK_HOTSPOTS.find((h) => h.slug === slug);
-                if (!spot) return null;
-                return (
-                  <span
-                    key={`${apt.code}-lm-${slug}`}
-                    style={{
-                      fontSize: "0.69rem",
-                      fontWeight: 700,
-                      color: "#1e293b",
-                      background: "#F4EFE6",
-                      border: "1px solid rgba(184,137,74,0.28)",
-                      borderRadius: "999px",
-                      padding: "2px 8px"
-                    }}
-                  >
-                    {spot.short}
-                  </span>
-                );
-              })}
-              {getProximityHintText(apt) && (
-                <span
-                  style={{
-                    fontSize: "0.69rem",
-                    fontWeight: 700,
-                    color: "#0f766e",
-                    background: "rgba(15,118,110,0.08)",
-                    borderRadius: "999px",
-                    padding: "2px 8px"
-                  }}
-                >
-                  {getProximityHintText(apt)}
+
+            <div className="apt-card-specs-strip">
+              {apt.bedrooms != null && (
+                <span className="apt-card-spec-chip">
+                  <strong>{apt.bedrooms}</strong> {tx("PN", "BR", "卧", "сп", "룸", "LDK")}
                 </span>
               )}
-            </div>
-            <p className="apt-modern-card__desc">{notes}</p>
-
-            <div className="apt-modern-card__specs">
-              <div>
-                <strong>{apt.bedrooms ?? "—"}</strong>
-                <span>{tx("Phòng ngủ", "Bedrooms", "卧室", "Спальни", "침실", "寝室")}</span>
-              </div>
-              <div>
-                <strong>{apt.sizeM2 != null ? `${apt.sizeM2} m²` : apt.landAreaM2 != null ? `${apt.landAreaM2} m²` : "—"}</strong>
-                <span>{isHouseOrVilla && apt.landAreaM2 && !apt.sizeM2 ? tx("DT đất", "Land", "土地面积", "Участок", "대지면적", "敷地面積") : tx("Diện tích", "Size", "面积", "Площадь", "면적", "広さ")}</span>
-              </div>
-              <div>
-                <strong>{apt.floor ?? "—"}</strong>
-                <span>{isHouseOrVilla ? tx("Số tầng", "Floors", "楼层数", "Этажей", "층수", "階建て") : tx("Độ cao", "Floor", "楼层", "Этаж", "층수", "階数")}</span>
-              </div>
-              <div>
-                <strong>{apt.minLeaseMonths != null ? apt.minLeaseMonths + tx("T+", "mo+", "个月+", "мес+", "개월+", "ヶ月+") : "—"}</strong>
-                <span>{tx("Hợp đồng", "Lease", "租期", "Срок", "계약", "契約")}</span>
-              </div>
+              {sizeVal && (
+                <span className="apt-card-spec-chip">
+                  <strong>{sizeVal}</strong>
+                </span>
+              )}
+              {apt.floor != null && (
+                <span className="apt-card-spec-chip">
+                  {isHouseOrVilla ? (
+                    <><strong>{apt.floor}</strong> {tx("tầng", "fl", "层", "эт", "층", "階")}</>
+                  ) : (
+                    <>{tx("Tầng", "Fl", "层", "Эт.", "층", "階")} <strong>{apt.floor}</strong></>
+                  )}
+                </span>
+              )}
+              {apt.minLeaseMonths != null && (
+                <span className="apt-card-spec-chip">
+                  <strong>{apt.minLeaseMonths}{tx("T+", "m+", "月+", "м+", "개월+", "ヶ月+")}</strong>
+                </span>
+              )}
             </div>
           </div>
         </div>
 
         <div className="apt-modern-card__footer">
-          {renderLocationAction(apt, "btn-luxe btn-luxe--outline", { padding: "0.42rem 0.85rem", fontSize: "0.76rem" })}
+          {renderLocationAction(apt, "apt-card-map-btn")}
 
           <button
             type="button"
-            style={{ background: "none", border: "none", fontWeight: 700, fontSize: "0.8rem", color: "var(--bg-navy)", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "4px" }}
+            className="apt-card-detail-btn"
             onClick={() => openApartmentDetailModal(apt)}
           >
-            <span>{tx("Chi tiết căn hộ", "Explore unit", "查看详情", "Подробнее", "상세 보기", "詳細を見る")}</span>
+            <span>{tx("Xem chi tiết", "View details", "查看详情", "Подробнее", "상세 보기", "詳細を見る")}</span>
             <IconArrowUpRight size={14} />
           </button>
         </div>
@@ -3477,6 +3452,15 @@ export const App: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {/* Mobile Drawer Backdrop Overlay — tap outside to dismiss cleanly */}
+        {mobileMenuOpen && (
+          <div
+            className="mobile-nav-backdrop"
+            aria-hidden="true"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+        )}
 
         {/* Mobile Slide-Down Drawer Menu */}
         <div className={`mobile-nav-drawer ${mobileMenuOpen ? "open" : ""}`}>
@@ -5371,8 +5355,8 @@ export const App: React.FC = () => {
                   renderLocationAction(currentDetailApt, "apt-detail-map-jump-btn")}
               </div>
 
-              <div>
-                <h1 className="section-heading-serif" style={{ fontSize: "clamp(1.6rem, 2.5vw, 2.15rem)", marginBottom: "0.45rem" }}>
+              <div className="apt-detail-main-copy">
+                <h1 className="section-heading-serif" style={{ fontSize: "clamp(1.48rem, 2.5vw, 2.15rem)", marginBottom: "0.45rem" }}>
                   {getLocalized(currentDetailApt.title)}
                 </h1>
 
@@ -5583,97 +5567,18 @@ export const App: React.FC = () => {
               </div>
             </div>
 
-            {/* Fullscreen Swipeable Photo Gallery Lightbox ("⛶ Toàn màn hình") */}
-            {fullscreenPhotoOpen && activePhotoSource && (
-              <div
-                className="kin-photo-lightbox"
-                role="dialog"
-                aria-modal="true"
-                aria-label="Fullscreen apartment gallery"
-                onClick={() => setFullscreenPhotoOpen(false)}
-              >
-                <div className="kin-plb-top" onClick={(e) => e.stopPropagation()}>
-                  <span className="kin-plb-counter">
-                    {activePhotoIdx + 1} / {detailPhotos.length}
-                  </span>
-                  <span className="kin-plb-title">{getLocalized(currentDetailApt.title)}</span>
-                  <button
-                    type="button"
-                    className="kin-plb-close"
-                    onClick={() => setFullscreenPhotoOpen(false)}
-                    aria-label="Close fullscreen photo"
-                  >
-                    <span>{tx("Đóng", "Close", "关闭", "Закрыть", "닫기", "閉じる")}</span>
-                    <span>✕</span>
-                  </button>
-                </div>
-
-                <div
-                  className="kin-plb-stage"
-                  onClick={(e) => e.stopPropagation()}
-                  onTouchStart={(e) => {
-                    photoTouchStartX.current = e.touches[0]?.clientX ?? null;
-                  }}
-                  onTouchEnd={(e) => {
-                    const startX = photoTouchStartX.current;
-                    const endX = e.changedTouches[0]?.clientX ?? null;
-                    photoTouchStartX.current = null;
-                    if (startX == null || endX == null || detailPhotos.length <= 1) return;
-                    const delta = endX - startX;
-                    if (delta < -40) selectPhoto((activePhotoIdx + 1) % detailPhotos.length);
-                    else if (delta > 40) selectPhoto(activePhotoIdx === 0 ? detailPhotos.length - 1 : activePhotoIdx - 1);
-                  }}
-                >
-                  {detailPhotos.length > 1 && (
-                    <button
-                      type="button"
-                      className="kin-plb-nav prev"
-                      onClick={() => selectPhoto(activePhotoIdx === 0 ? detailPhotos.length - 1 : activePhotoIdx - 1)}
-                      aria-label="Previous photo"
-                    >
-                      ‹
-                    </button>
-                  )}
-
-                  <ApartmentPhoto
-                    src={activePhotoSource}
-                    alt={`${getLocalized(currentDetailApt.title)} - ${activePhotoIdx + 1}`}
-                    unavailableText={photoUnavailable}
-                    fallbackStyle={{ width: "min(85vw, 560px)", aspectRatio: "16 / 10", borderRadius: "14px" }}
-                    className="kin-plb-img"
-                  />
-
-                  {detailPhotos.length > 1 && (
-                    <button
-                      type="button"
-                      className="kin-plb-nav next"
-                      onClick={() => selectPhoto((activePhotoIdx + 1) % detailPhotos.length)}
-                      aria-label="Next photo"
-                    >
-                      ›
-                    </button>
-                  )}
-                </div>
-
-                {detailPhotos.length > 1 && (
-                  <div className="kin-plb-thumbs-bar" onClick={(e) => e.stopPropagation()}>
-                    <div className="kin-plb-thumbs">
-                      {detailPhotos.map((img, i) => (
-                        <button
-                          key={`${img}-${i}`}
-                          type="button"
-                          className={`kin-plb-thumb ${i === activePhotoIdx ? "active" : ""}`}
-                          onClick={() => selectPhoto(i)}
-                          aria-label={`Photo ${i + 1}`}
-                        >
-                          <img src={img} alt="" loading="lazy" />
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
+            {/* Fullscreen Swipeable Photo Gallery Lightbox (Facebook / Instagram Native Swipe Physics) */}
+            <FacebookPhotoLightbox
+              open={Boolean(fullscreenPhotoOpen && activePhotoSource)}
+              photos={detailPhotos.map((img, i) => toSeoPhotoSrc(img, currentDetailApt, i))}
+              activeIndex={activePhotoIdx}
+              title={getLocalized(currentDetailApt.title)}
+              closeLabel={tx("Đóng", "Close", "关闭", "Закрыть", "닫기", "閉じる")}
+              swipeHintLabel={tx("Vuốt ngang đổi ảnh · Vuốt xuống để đóng · Chạm đúp phóng to", "Swipe to browse · Pull down to close · Double-tap to zoom", "左右滑动切图 · 下拉关闭 · 双击放大", "Свайп — листать · Потяните вниз — закрыть", "좌우 스와이프 · 아래로 당겨 닫기 · 두 번 탭 확대", "スワイプで切替・下に引いて閉じる・ダブルタップで拡大")}
+              unavailableText={photoUnavailable}
+              onSelectIndex={(idx) => selectPhoto(idx)}
+              onClose={() => setFullscreenPhotoOpen(false)}
+            />
 
             {/* ================================================================
                 ALL OTHER APARTMENTS SECTION BELOW DETAIL PAGE
@@ -7299,38 +7204,33 @@ export const App: React.FC = () => {
         </main>
       )}
 
-      {/* LIGHTBOX FOR ABOUT US CLIENT PHOTOS & FEEDBACK SCREENSHOTS */}
-      {aboutLightbox && (
-        <div className="kin-lightbox-backdrop" onClick={() => setAboutLightbox(null)}>
-          <div className="kin-lightbox-box" onClick={(e) => e.stopPropagation()}>
-            <img src={aboutLightbox.src} alt={aboutLightbox.caption || "KIN Estates"} />
-            {(aboutLightbox.caption || aboutLightbox.sub) && (
-              <div className="kin-lightbox-caption">
-                {aboutLightbox.sub && (
-                  <div style={{ fontSize: "0.78rem", color: "#E6C89C", fontWeight: 700, marginBottom: "0.25rem" }}>
-                    {aboutLightbox.sub}
-                  </div>
-                )}
-                {aboutLightbox.caption && <div>{aboutLightbox.caption}</div>}
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={() => setAboutLightbox(null)}
-              style={{ background: "rgba(255,255,255,0.14)", color: "#fff", border: "1px solid rgba(255,255,255,0.28)", borderRadius: "999px", padding: "0.45rem 1.25rem", fontWeight: 700, cursor: "pointer" }}
-            >
-              {tx("Đóng ✕", "Close ✕", "关闭 ✕", "Закрыть ✕", "닫기 ✕", "閉じる ✕")}
-            </button>
-          </div>
-        </div>
-      )}
+      {/* LIGHTBOX FOR ABOUT US CLIENT PHOTOS & FEEDBACK SCREENSHOTS (Swipe-to-Dismiss) */}
+      <FacebookPhotoLightbox
+        open={Boolean(aboutLightbox)}
+        photos={aboutLightbox ? [aboutLightbox.src] : []}
+        activeIndex={0}
+        title={aboutLightbox ? [aboutLightbox.sub, aboutLightbox.caption].filter(Boolean).join(" · ") || "KIN Estates" : "KIN Estates"}
+        closeLabel={tx("Đóng", "Close", "关闭", "Закрыть", "닫기", "閉じる")}
+        swipeHintLabel={tx("Vuốt xuống để đóng · Chạm đúp phóng to", "Pull down to close · Double-tap to zoom", "下拉关闭 · 双击放大", "Потяните вниз — закрыть", "아래로 당겨 닫기", "下に引いて閉じる")}
+        unavailableText={photoUnavailable}
+        onSelectIndex={() => {}}
+        onClose={() => setAboutLightbox(null)}
+      />
 
       {/* ====================================================================
-          DIALOG 1: FULL-SCREEN EXPAND MAP DIALOG ([ ⤢ Mở rộng bản đồ ])
+          DIALOG 1: FULL-SCREEN EXPAND MAP DIALOG (Swipe-Down Handle to Dismiss)
           ==================================================================== */}
-      {expandMapOpen && expandDialogApt && (
-        <div className="homii-dialog-backdrop homii-dialog-backdrop--map" onClick={() => setExpandMapOpen(false)}>
-          <div className="expand-map-dialog" onClick={(e) => e.stopPropagation()}>
+      <SwipeBottomSheet
+        open={Boolean(expandMapOpen && expandDialogApt)}
+        onClose={() => setExpandMapOpen(false)}
+        backdropClassName="homii-dialog-backdrop--map"
+        sheetClassName="expand-map-dialog"
+        ariaLabel={tx("Bản đồ căn hộ Đà Nẵng", "Da Nang residence map")}
+        showHandle={true}
+        allowBodyDrag={false}
+      >
+        {expandDialogApt && (
+          <>
             <div className="expand-map-left" style={{ position: "relative" }}>
               <div
                 style={{
@@ -7356,8 +7256,8 @@ export const App: React.FC = () => {
                       background: searchedLandmarkPin?.lat === spot.lat ? "#16191E" : "rgba(255,255,255,0.95)",
                       color: searchedLandmarkPin?.lat === spot.lat ? "#fff" : "#16191E",
                       borderRadius: "999px",
-                      padding: "4px 10px",
-                      fontSize: "0.73rem",
+                      padding: "5px 11px",
+                      fontSize: "0.75rem",
                       fontWeight: 700,
                       whiteSpace: "nowrap",
                       cursor: "pointer",
@@ -7375,7 +7275,6 @@ export const App: React.FC = () => {
             </div>
 
             <div className="expand-map-right">
-              {/* Sticky Frosted Header inside Expand Map Right Column */}
               <div className="kin-dialog-topbar">
                 <div className="kin-dialog-meta">
                   <span className="kin-dialog-code-pill">{trArea(expandDialogApt.areaName)}</span>
@@ -7405,7 +7304,7 @@ export const App: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setExpandMapAptCode(expandMapUnits.at(expandMapAptIdx - 1)?.code)}
-                      style={{ background: "#F5F1E8", border: "none", padding: "0.32rem 0.75rem", borderRadius: "999px", fontWeight: 800, fontSize: "0.8rem", cursor: "pointer", color: "#16191E" }}
+                      style={{ background: "#F5F1E8", border: "none", padding: "0.38rem 0.85rem", borderRadius: "999px", fontWeight: 800, fontSize: "0.82rem", cursor: "pointer", color: "#16191E" }}
                     >
                       ‹ {tx("Trước", "Prev", "上一套", "Пред.", "이전", "前へ")}
                     </button>
@@ -7415,7 +7314,7 @@ export const App: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setExpandMapAptCode((expandMapUnits[expandMapAptIdx + 1] || expandMapUnits[0])?.code)}
-                      style={{ background: "#F5F1E8", border: "none", padding: "0.32rem 0.75rem", borderRadius: "999px", fontWeight: 800, fontSize: "0.8rem", cursor: "pointer", color: "#16191E" }}
+                      style={{ background: "#F5F1E8", border: "none", padding: "0.38rem 0.85rem", borderRadius: "999px", fontWeight: 800, fontSize: "0.82rem", cursor: "pointer", color: "#16191E" }}
                     >
                       {tx("Tiếp", "Next", "下一套", "След.", "다음", "次へ")} ›
                     </button>
@@ -7434,7 +7333,7 @@ export const App: React.FC = () => {
                   <div style={{ fontSize: "0.74rem", fontWeight: 700, color: "var(--accent-bronze-dark)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "0.28rem" }}>
                     {trArea(expandDialogApt.areaName)}{expandDialogApt.building ? ` · ${getAptField(expandDialogApt, "building")}` : ""}
                   </div>
-                  <h3 style={{ fontFamily: "var(--font-serif)", fontSize: "1.45rem", lineHeight: 1.25, marginBottom: "0.55rem" }}>
+                  <h3 style={{ fontFamily: "var(--font-serif)", fontSize: "1.32rem", lineHeight: 1.28, marginBottom: "0.55rem" }}>
                     {getLocalized(expandDialogApt.title)}
                   </h3>
                   <div className="apt-location-details">
@@ -7448,7 +7347,7 @@ export const App: React.FC = () => {
                   <div style={{ fontSize: "0.86rem", color: "var(--text-secondary)", marginBottom: "0.9rem" }}>
                     {expandDialogApt.bedrooms ?? "—"} {tx("phòng ngủ", "BR", "室", "сп.", "침실", "LDK")} · {expandDialogApt.sizeM2 ?? "—"} m² · {tx("Tầng", "Floor", "楼层", "Этаж", "층", "階")} {expandDialogApt.floor ?? "—"} {expandDialogApt.electricityRate && `· ${getAptField(expandDialogApt, "electricityRate")}`}
                   </div>
-                  <div style={{ fontFamily: "var(--font-serif)", fontSize: "1.9rem", fontWeight: 800, color: "var(--bg-navy)", marginBottom: "1rem" }}>
+                  <div style={{ fontFamily: "var(--font-serif)", fontSize: "1.72rem", fontWeight: 800, color: "var(--bg-navy)", marginBottom: "1rem" }}>
                     {formatPrice(expandDialogApt)}
                   </div>
                 </div>
@@ -7468,192 +7367,196 @@ export const App: React.FC = () => {
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </SwipeBottomSheet>
 
       {/* ====================================================================
-          DIALOG 2: STREAMLINED VIEWING BOOKING DIALOG (Screenshot 2 — .kin-booking-modal)
+          DIALOG 2: STREAMLINED VIEWING BOOKING BOTTOM SHEET (Swipe Down to Close)
           ==================================================================== */}
-      {inquiryApartmentCode && (
-        <div className="homii-dialog-backdrop" onClick={closeBookingModal}>
-          <div className="kin-booking-modal" role="dialog" aria-modal="true" aria-labelledby="kin-inquiry-title" onClick={(e) => e.stopPropagation()}>
-            {/* Top-Right Circular Close Button with Warm Bronze Ring */}
-            <button
-              type="button"
-              className="kin-booking-close-circle"
-              onClick={closeBookingModal}
-              disabled={apartmentInquirySubmitting}
-              aria-label="Close booking dialog"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
-            </button>
+      <SwipeBottomSheet
+        open={Boolean(inquiryApartmentCode)}
+        onClose={closeBookingModal}
+        disabled={apartmentInquirySubmitting}
+        sheetClassName="kin-booking-modal"
+        ariaLabelledBy="kin-inquiry-title"
+        showHandle={true}
+      >
+        <button
+          type="button"
+          className="kin-booking-close-circle"
+          onClick={closeBookingModal}
+          disabled={apartmentInquirySubmitting}
+          aria-label="Close booking dialog"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
 
-            <div className="kin-booking-modal__scroll">
-              <h2 className="kin-booking-title" id="kin-inquiry-title">
-                {tx("Liên hệ về căn hộ", "Apartment enquiry", "咨询房源", "Запрос по квартире", "아파트 문의", "物件についてのお問い合わせ")}
-              </h2>
+        <div className="kin-booking-modal__scroll">
+          <h2 className="kin-booking-title" id="kin-inquiry-title">
+            {tx("Liên hệ về căn hộ", "Apartment enquiry", "咨询房源", "Запрос по квартире", "아파트 문의", "物件についてのお問い合わせ")}
+          </h2>
 
-              {/* Compact Apartment Summary Box (Matching Screenshot 2) */}
-              {detailDialogApt && <div className="kin-booking-apt-summary">
-                <ApartmentPhoto
-                  className="kin-booking-apt-thumb"
-                  src={detailDialogApt.images?.[0]}
-                  alt={getLocalized(detailDialogApt.title)}
-                  unavailableText={photoUnavailable}
-                />
-                <div className="kin-booking-apt-info">
-                  <div className="kin-booking-apt-name">
-                    {getLocalized(detailDialogApt.title)}
-                  </div>
-                  <div className="kin-booking-apt-meta">
-                    {trArea(detailDialogApt.areaName)} · {detailDialogApt.bedrooms} {tx("phòng ngủ", "BR", "卧室", "сп.", "침실", "LDK")} · {detailDialogApt.sizeM2} m²
-                  </div>
-                  <div className="kin-booking-apt-price">
-                    {formatPrice(detailDialogApt)}
-                  </div>
-                </div>
-              </div>}
-
-              {/* Streamlined Booking Form with Required Policy Consent Checkbox */}
-              {detailDialogApt && !apartmentInquiryReceived && <form onSubmit={(e) => handleLeadSubmit(e, detailDialogApt)} aria-busy={apartmentInquirySubmitting}>
-                <fieldset className="kin-inquiry-fields" disabled={apartmentInquirySubmitting || apartmentInquiryUnavailable}>
-                  <div className="kin-inquiry-types" role="radiogroup" aria-label={tx("Loại yêu cầu", "Request type", "申请类型", "Тип запроса", "요청 유형", "リクエストの種類")}>
-                    <label>
-                      <input type="radio" name="requestType" value="viewing" checked={!apartmentInquiryIsReservation} onChange={() => {
-                        setApartmentInquiryType("viewing");
-                        setApartmentInquiryState("idle");
-                      }} />
-                      <span>{tx("Hẹn xem", "Book a viewing", "预约看房", "Просмотр", "투어 신청", "内覧予約")}</span>
-                    </label>
-                    <label>
-                      <input type="radio" name="requestType" value="reservation" checked={apartmentInquiryIsReservation} onChange={() => {
-                        setApartmentInquiryType("reservation");
-                        setApartmentInquiryState("idle");
-                      }} />
-                      <span>{tx("Đặt phòng", "Request booking", "申请预订", "Запросить бронь", "예약 요청", "入居予約")}</span>
-                    </label>
-                  </div>
-                  {apartmentInquiryIsReservation && (
-                    <div className="kin-inquiry-field">
-                      <label className="kin-booking-field-label" htmlFor="kin-inquiry-name">
-                        {tx("Họ và tên", "Full name", "姓名", "Имя и фамилия", "이름", "氏名")}
-                      </label>
-                      <input id="kin-inquiry-name" className="kin-booking-input" name="clientName" autoComplete="name" required maxLength={120} />
-                    </div>
-                  )}
-                  <div>
-                    <label className="kin-booking-field-label" htmlFor="kin-inquiry-contact">
-                      <span>{tx("Zalo, WhatsApp, Telegram hoặc WeChat", "Zalo, WhatsApp, Telegram or WeChat", "Zalo、WhatsApp、Telegram 或 微信", "Zalo, WhatsApp, Telegram или WeChat", "Zalo, WhatsApp, Telegram 또는 WeChat", "Zalo、WhatsApp、Telegram または WeChat")}</span>
-                    </label>
-                    <input
-                      type="text"
-                      id="kin-inquiry-contact"
-                      name="contactHandle"
-                      className="kin-booking-input"
-                      required
-                      maxLength={150}
-                      placeholder={tx("@username hoặc số điện thoại", "@username or phone number", "@用户名 或 手机号码", "@username или номер телефона", "@아이디 또는 전화번호", "@ユーザー名または電話番号")}
-                    />
-                  </div>
-
-                  {/* Policy Agreement Checkbox */}
-                  <label className="kin-policy-checkbox-row">
-                    <input
-                      type="checkbox"
-                      className="kin-policy-checkbox-input"
-                      checked={policyAgreed}
-                      onChange={(e) => setPolicyAgreed(e.target.checked)}
-                      required
-                    />
-                    <span className="kin-policy-checkbox-text">
-                      {tx("Tôi đồng ý xử lý thông tin để tìm nhà (", "I agree to data processing to find a home (", "我同意处理个人信息以匹配房源（", "Я согласен на обработку данных для подбора жилья (", "집 찾기를 위한 개인정보 처리에 동의합니다 (", "お部屋探しのための情報処理に同意します（")}
-                      <a
-                        href="/privacy-policy"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="kin-policy-link-btn"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {tx("chính sách dữ liệu", "data policy", "数据隐私政策", "политика данных", "개인정보 정책", "データポリシー")}
-                      </a>
-                      {tx(")", ")", "）", ")", ")", "）")}
-                    </span>
-                  </label>
-
-                  <div>
-                    <label className="kin-booking-field-label" htmlFor="kin-inquiry-date">
-                      <span>{apartmentInquiryIsReservation
-                        ? tx("Ngày nhận phòng dự kiến", "Preferred move-in date", "预计入住日期", "Желаемая дата заезда", "희망 입주일", "入居希望日")
-                        : tx("Bạn muốn xem nhà khi nào?", "When would you like to view?", "您希望什么时候看房？", "Когда вы хотите посмотреть?", "언제 집을 보고 싶으신가요?", "いつ内覧をご希望ですか？")}</span>
-                      <span className="kin-booking-optional-tag">{tx("không bắt buộc", "optional", "选填", "необязательно", "선택사항", "任意")}</span>
-                    </label>
-                    <input
-                      key={apartmentInquiryType}
-                      type={apartmentInquiryIsReservation ? "date" : "text"}
-                      id="kin-inquiry-date"
-                      name="moveInDate"
-                      className="kin-booking-input"
-                      maxLength={120}
-                      placeholder={apartmentInquiryIsReservation ? undefined : tx("Ví dụ: ngày mai sau 15:00", "e.g. tomorrow after 15:00", "例如：明天下午 15:00 后", "Например: завтра после 15:00", "예: 내일 오후 3시 이후", "例：明日の15:00以降")}
-                    />
-                  </div>
-
-                  {apartmentInquiryIsReservation && (
-                    <div className="kin-inquiry-field kin-inquiry-field--later">
-                      <label className="kin-booking-field-label" htmlFor="kin-inquiry-notes">
-                        <span>{tx("Ghi chú", "Notes", "备注", "Примечания", "메모", "備考")}</span>
-                        <span className="kin-booking-optional-tag">{tx("không bắt buộc", "optional", "选填", "необязательно", "선택사항", "任意")}</span>
-                      </label>
-                      <textarea id="kin-inquiry-notes" className="kin-booking-input" name="notes" rows={2} maxLength={1000} />
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    className="kin-booking-submit-btn"
-                    disabled={!policyAgreed}
-                  >
-                    <span>{apartmentInquirySubmitting
-                      ? tx("Đang gửi…", "Sending…", "正在发送…", "Отправка…", "전송 중…", "送信中…")
-                      : apartmentInquiryIsReservation
-                        ? tx("Gửi yêu cầu đặt phòng", "Send booking request", "发送预订申请", "Отправить запрос на бронь", "예약 요청 보내기", "入居予約をリクエスト")
-                        : tx("Gửi yêu cầu xem căn", "Send viewing request", "发送看房请求", "Отправить запрос на просмотр", "투어 요청 보내기", "内覧をリクエスト")}</span>
-                    <span>→</span>
-                  </button>
-
-                </fieldset>
-              </form>}
-
-              {apartmentInquiryReceived && (
-                <p className="kin-inquiry-feedback" role="status">
-                  {apartmentInquiryIsReservation
-                    ? tx("Yêu cầu đặt phòng đang chờ xác nhận. KIN Estates sẽ liên hệ để kiểm tra tình trạng căn và ngày nhận phòng.", "Booking request pending confirmation. KIN Estates will contact you about availability and your move-in date.", "预订申请待确认。KIN Estates 将联系您核实房源和入住日期。", "Запрос на бронь ожидает подтверждения. KIN Estates свяжется с вами по поводу наличия и даты заезда.", "예약 요청이 확인 대기 중입니다. KIN Estates에서 예약 가능 여부와 입주일에 대해 연락드립니다.", "入居予約は確認待ちです。空室状況と入居日についてKIN Estatesよりご連絡します。")
-                    : tx("Đã nhận yêu cầu xem căn. KIN Estates sẽ liên hệ để hẹn giờ.", "Viewing request received. KIN Estates will contact you to arrange a time.", "已收到看房请求。KIN Estates 将联系您安排时间。", "Запрос на просмотр получен. KIN Estates свяжется с вами, чтобы согласовать время.", "투어 요청을 접수했습니다. KIN Estates에서 일정 조율을 위해 연락드립니다.", "内覧リクエストを受け付けました。日程調整のためKIN Estatesよりご連絡します。")}
-                </p>
-              )}
-              {!apartmentInquiryReceived && (apartmentInquiryUnavailable || apartmentInquiryState === "error") && (
-                <p className="kin-inquiry-feedback kin-inquiry-feedback--error" role="alert">
-                  {apartmentInquiryUnavailable
-                    ? tx("Căn này hiện không nhận yêu cầu. Bạn có thể chọn căn khác.", "This apartment is currently unavailable for requests. You can choose another.", "此房源暂不接受申请，您可选择其他房源。", "По этой квартире сейчас не принимаются заявки. Вы можете выбрать другую.", "현재 이 매물은 요청을 받지 않습니다. 다른 매물을 선택할 수 있습니다.", "この物件は現在リクエストを受け付けていません。他の物件をお選びいただけます。")
-                    : tx("Chưa gửi được yêu cầu. Vui lòng kiểm tra thông tin và thử lại.", "Request could not be sent. Check your details and try again.", "无法发送请求，请检查资料后重试。", "Не удалось отправить запрос. Проверьте данные и попробуйте снова.", "요청을 보내지 못했습니다. 정보를 확인하고 다시 시도해 주세요.", "リクエストを送信できませんでした。入力内容をご確認の上、再度お試しください。")}
-                </p>
-              )}
+          {detailDialogApt && <div className="kin-booking-apt-summary">
+            <ApartmentPhoto
+              className="kin-booking-apt-thumb"
+              src={detailDialogApt.images?.[0]}
+              alt={getLocalized(detailDialogApt.title)}
+              unavailableText={photoUnavailable}
+            />
+            <div className="kin-booking-apt-info">
+              <div className="kin-booking-apt-name">
+                {getLocalized(detailDialogApt.title)}
+              </div>
+              <div className="kin-booking-apt-meta">
+                {trArea(detailDialogApt.areaName)} · {detailDialogApt.bedrooms} {tx("phòng ngủ", "BR", "卧室", "сп.", "침실", "LDK")} · {detailDialogApt.sizeM2} m²
+              </div>
+              <div className="kin-booking-apt-price">
+                {formatPrice(detailDialogApt)}
+              </div>
             </div>
-          </div>
+          </div>}
+
+          {detailDialogApt && !apartmentInquiryReceived && <form onSubmit={(e) => handleLeadSubmit(e, detailDialogApt)} aria-busy={apartmentInquirySubmitting}>
+            <fieldset className="kin-inquiry-fields" disabled={apartmentInquirySubmitting || apartmentInquiryUnavailable}>
+              <div className="kin-inquiry-types" role="radiogroup" aria-label={tx("Loại yêu cầu", "Request type", "申请类型", "Тип запроса", "요청 유형", "リクエストの種類")}>
+                <label>
+                  <input type="radio" name="requestType" value="viewing" checked={!apartmentInquiryIsReservation} onChange={() => {
+                    setApartmentInquiryType("viewing");
+                    setApartmentInquiryState("idle");
+                  }} />
+                  <span>{tx("Hẹn xem", "Book a viewing", "预约看房", "Просмотр", "투어 신청", "内覧予約")}</span>
+                </label>
+                <label>
+                  <input type="radio" name="requestType" value="reservation" checked={apartmentInquiryIsReservation} onChange={() => {
+                    setApartmentInquiryType("reservation");
+                    setApartmentInquiryState("idle");
+                  }} />
+                  <span>{tx("Đặt phòng", "Request booking", "申请预订", "Запросить бронь", "예약 요청", "入居予約")}</span>
+                </label>
+              </div>
+              {apartmentInquiryIsReservation && (
+                <div className="kin-inquiry-field">
+                  <label className="kin-booking-field-label" htmlFor="kin-inquiry-name">
+                    {tx("Họ và tên", "Full name", "姓名", "Имя и фамилия", "이름", "氏名")}
+                  </label>
+                  <input id="kin-inquiry-name" className="kin-booking-input" name="clientName" autoComplete="name" required maxLength={120} />
+                </div>
+              )}
+              <div>
+                <label className="kin-booking-field-label" htmlFor="kin-inquiry-contact">
+                  <span>{tx("Zalo, WhatsApp, Telegram hoặc WeChat", "Zalo, WhatsApp, Telegram or WeChat", "Zalo、WhatsApp、Telegram 或 微信", "Zalo, WhatsApp, Telegram или WeChat", "Zalo, WhatsApp, Telegram 또는 WeChat", "Zalo、WhatsApp、Telegram または WeChat")}</span>
+                </label>
+                <input
+                  type="text"
+                  id="kin-inquiry-contact"
+                  name="contactHandle"
+                  className="kin-booking-input"
+                  required
+                  maxLength={150}
+                  placeholder={tx("@username hoặc số điện thoại", "@username or phone number", "@用户名 或 手机号码", "@username или номер телефона", "@아이디 또는 전화번호", "@ユーザー名または電話番号")}
+                />
+              </div>
+
+              <label className="kin-policy-checkbox-row">
+                <input
+                  type="checkbox"
+                  className="kin-policy-checkbox-input"
+                  checked={policyAgreed}
+                  onChange={(e) => setPolicyAgreed(e.target.checked)}
+                  required
+                />
+                <span className="kin-policy-checkbox-text">
+                  {tx("Tôi đồng ý xử lý thông tin để tìm nhà (", "I agree to data processing to find a home (", "我同意处理个人信息以匹配房源（", "Я согласен на обработку данных для подбора жилья (", "집 찾기를 위한 개인정보 처리에 동의합니다 (", "お部屋探しのための情報処理に同意します（")}
+                  <a
+                    href="/privacy-policy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="kin-policy-link-btn"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {tx("chính sách dữ liệu", "data policy", "数据隐私政策", "политика данных", "개인정보 정책", "データポリシー")}
+                  </a>
+                  {tx(")", ")", "）", ")", ")", "）")}
+                </span>
+              </label>
+
+              <div>
+                <label className="kin-booking-field-label" htmlFor="kin-inquiry-date">
+                  <span>{apartmentInquiryIsReservation
+                    ? tx("Ngày nhận phòng dự kiến", "Preferred move-in date", "预计入住日期", "Желаемая дата заезда", "희망 입주일", "入居希望日")
+                    : tx("Bạn muốn xem nhà khi nào?", "When would you like to view?", "您希望什么时候看房？", "Когда вы хотите посмотреть?", "언제 집을 보고 싶으신가요?", "いつ内覧をご希望ですか？")}</span>
+                  <span className="kin-booking-optional-tag">{tx("không bắt buộc", "optional", "选填", "необязательно", "선택사항", "任意")}</span>
+                </label>
+                <input
+                  key={apartmentInquiryType}
+                  type={apartmentInquiryIsReservation ? "date" : "text"}
+                  id="kin-inquiry-date"
+                  name="moveInDate"
+                  className="kin-booking-input"
+                  maxLength={120}
+                  placeholder={apartmentInquiryIsReservation ? undefined : tx("Ví dụ: ngày mai sau 15:00", "e.g. tomorrow after 15:00", "例如：明天下午 15:00 后", "Например: завтра после 15:00", "예: 내일 오후 3시 이후", "例：明日の15:00以降")}
+                />
+              </div>
+
+              {apartmentInquiryIsReservation && (
+                <div className="kin-inquiry-field kin-inquiry-field--later">
+                  <label className="kin-booking-field-label" htmlFor="kin-inquiry-notes">
+                    <span>{tx("Ghi chú", "Notes", "备注", "Примечания", "메모", "備考")}</span>
+                    <span className="kin-booking-optional-tag">{tx("không bắt buộc", "optional", "选填", "необязательно", "선택사항", "任意")}</span>
+                  </label>
+                  <textarea id="kin-inquiry-notes" className="kin-booking-input" name="notes" rows={2} maxLength={1000} />
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="kin-booking-submit-btn"
+                disabled={!policyAgreed}
+              >
+                <span>{apartmentInquirySubmitting
+                  ? tx("Đang gửi…", "Sending…", "正在发送…", "Отправка…", "전송 중…", "送信中…")
+                  : apartmentInquiryIsReservation
+                    ? tx("Gửi yêu cầu đặt phòng", "Send booking request", "发送预订申请", "Отправить запрос на бронь", "예약 요청 보내기", "入居予約をリクエスト")
+                    : tx("Gửi yêu cầu xem căn", "Send viewing request", "发送看房请求", "Отправить запрос на просмотр", "투어 요청 보내기", "内覧をリクエスト")}</span>
+                <span>→</span>
+              </button>
+
+            </fieldset>
+          </form>}
+
+          {apartmentInquiryReceived && (
+            <p className="kin-inquiry-feedback" role="status">
+              {apartmentInquiryIsReservation
+                ? tx("Yêu cầu đặt phòng đang chờ xác nhận. KIN Estates sẽ liên hệ để kiểm tra tình trạng căn và ngày nhận phòng.", "Booking request pending confirmation. KIN Estates will contact you about availability and your move-in date.", "预订申请待确认。KIN Estates 将联系您核实房源和入住日期。", "Запрос на бронь ожидает подтверждения. KIN Estates свяжется с вами по поводу наличия и даты заезда.", "예약 요청이 확인 대기 중입니다. KIN Estates에서 예약 가능 여부와 입주일에 대해 연락드립니다.", "入居予約は確認待ちです。空室状況と入居日についてKIN Estatesよりご連絡します。")
+                : tx("Đã nhận yêu cầu xem căn. KIN Estates sẽ liên hệ để hẹn giờ.", "Viewing request received. KIN Estates will contact you to arrange a time.", "已收到看房请求。KIN Estates 将联系您安排时间。", "Запрос на просмотр получен. KIN Estates свяжется с вами, чтобы согласовать время.", "투어 요청을 접수했습니다. KIN Estates에서 일정 조율을 위해 연락드립니다.", "内覧リクエストを受け付けました。日程調整のためKIN Estatesよりご連絡します。")}
+            </p>
+          )}
+          {!apartmentInquiryReceived && (apartmentInquiryUnavailable || apartmentInquiryState === "error") && (
+            <p className="kin-inquiry-feedback kin-inquiry-feedback--error" role="alert">
+              {apartmentInquiryUnavailable
+                ? tx("Căn này hiện không nhận yêu cầu. Bạn có thể chọn căn khác.", "This apartment is currently unavailable for requests. You can choose another.", "此房源暂不接受申请，您可选择其他房源。", "По этой квартире сейчас не принимаются заявки. Вы можете выбрать другую.", "현재 이 매물은 요청을 받지 않습니다. 다른 매물을 선택할 수 있습니다.", "この物件は現在リクエストを受け付けていません。他の物件をお選びいただけます。")
+                : tx("Chưa gửi được yêu cầu. Vui lòng kiểm tra thông tin và thử lại.", "Request could not be sent. Check your details and try again.", "无法发送请求，请检查资料后重试。", "Не удалось отправить запрос. Проверьте данные и попробуйте снова.", "요청을 보내지 못했습니다. 정보를 확인하고 다시 시도해 주세요.", "リクエストを送信できませんでした。入力内容をご確認の上、再度お試しください。")}
+            </p>
+          )}
         </div>
-      )}
+      </SwipeBottomSheet>
 
       {/* ====================================================================
-          DIALOG 3: GUIDE ARTICLE READER DIALOG — 100% 6-LANGUAGE SYNCHRONIZED
+          DIALOG 3: GUIDE ARTICLE READER BOTTOM SHEET (Swipe Down to Close)
           ==================================================================== */}
-      {activeGuideModal && (
-        <div className="homii-dialog-backdrop" onClick={() => setActiveGuideModal(null)}>
-          <div className="unit-detail-dialog" style={{ maxWidth: "820px" }} onClick={(e) => e.stopPropagation()}>
-            {/* Sticky Frosted-Glass Topbar */}
+      <SwipeBottomSheet
+        open={Boolean(activeGuideModal)}
+        onClose={() => setActiveGuideModal(null)}
+        sheetClassName="unit-detail-dialog kin-guide-sheet"
+        ariaLabel={activeGuideModal ? activeGuideModal.title[lang] || activeGuideModal.title.en : "Guide"}
+        showHandle={true}
+      >
+        {activeGuideModal && (
+          <>
             <div className="kin-dialog-topbar">
               <div className="kin-dialog-meta">
                 <span className="kin-dialog-code-pill">KIN ESTATES</span>
@@ -7676,7 +7579,7 @@ export const App: React.FC = () => {
             </div>
 
             <div className="kin-dialog-scroll-body">
-              <h2 className="section-heading-serif" style={{ marginBottom: "1.15rem", fontSize: "clamp(1.55rem, 2.5vw, 2.05rem)" }}>
+              <h2 className="section-heading-serif" style={{ marginBottom: "1.15rem", fontSize: "clamp(1.38rem, 2.5vw, 2.05rem)" }}>
                 {activeGuideModal.title[lang] || activeGuideModal.title.en}
               </h2>
 
@@ -7684,7 +7587,7 @@ export const App: React.FC = () => {
                 {fmtCurrencyStr(activeGuideModal.content[lang] || activeGuideModal.content.en)}
               </div>
 
-              <div style={{ marginTop: "1.35rem", background: "linear-gradient(135deg, #14171D 0%, #222731 100%)", color: "#FFFFFF", padding: "1.25rem 1.5rem", borderRadius: "18px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "1rem" }}>
+              <div style={{ marginTop: "1.35rem", background: "linear-gradient(135deg, #14171D 0%, #222731 100%)", color: "#FFFFFF", padding: "1.25rem 1.35rem", borderRadius: "18px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "1rem" }}>
                 <div>
                   <div style={{ fontSize: "0.7rem", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "#E6C89C" }}>
                     KIN ESTATES · DA NANG ADVISORY
@@ -7700,9 +7603,183 @@ export const App: React.FC = () => {
                 </div>
               </div>
             </div>
+          </>
+        )}
+      </SwipeBottomSheet>
+
+      {/* ====================================================================
+          DIALOG 4: MOBILE SAVED RESIDENCES BOTTOM SHEET (Swipe Down to Close)
+          ==================================================================== */}
+      <SwipeBottomSheet
+        open={savedSheetOpen}
+        onClose={() => setSavedSheetOpen(false)}
+        sheetClassName="kin-booking-modal kin-utility-sheet"
+        ariaLabel={tx("Căn hộ đã lưu", "Saved residences")}
+        showHandle={true}
+      >
+        <div className="kin-dialog-topbar">
+          <div className="kin-dialog-meta">
+            <span className="kin-dialog-code-pill">♥ {savedCodes.length}</span>
+            <span className="kin-dialog-loc-text">{tx("CĂN HỘ ĐÃ LƯU", "SAVED RESIDENCES", "已收藏房源", "СОХРАНЁННЫЕ", "저장된 매물", "保存した物件")}</span>
+          </div>
+          <button
+            type="button"
+            className="kin-dialog-close-btn"
+            onClick={() => setSavedSheetOpen(false)}
+            aria-label="Close saved list"
+          >
+            <span>{tx("Đóng", "Close", "关闭", "Закрыть", "닫기", "閉じる")}</span>
+            <span className="kin-dialog-close-icon">✕</span>
+          </button>
+        </div>
+
+        <div className="kin-utility-sheet__scroll">
+          {savedCodes.length === 0 ? (
+            <div className="kin-sheet-empty">
+              <div className="kin-sheet-empty__icon">♡</div>
+              <p className="kin-sheet-empty__title">
+                {tx("Chưa có căn nào được lưu", "No saved residences yet", "暂未收藏任何房源", "Пока нет сохранённых объектов", "아직 저장된 매물이 없습니다", "保存済みの物件はありません")}
+              </p>
+              <p className="kin-sheet-empty__sub">
+                {tx("Chạm vào biểu tượng trái tim trên bất kỳ căn hộ nào để lưu lại xem sau.", "Tap the heart icon on any residence to shortlist it here.", "点击房源右上角的心形图标即可收藏对比。", "Нажмите на сердечко на любой карточке, чтобы добавить её сюда.", "마음에 드는 매물의 하트를 눌러 여기에서 한눈에 비교해 보세요.", "気になる物件のハートをタップするとここに保存されます。")}
+              </p>
+              <button
+                type="button"
+                className="btn-luxe btn-luxe--navy"
+                onClick={() => {
+                  setSavedSheetOpen(false);
+                  navigate("/apartments");
+                }}
+              >
+                <span>{tx("Khám phá kho căn hộ →", "Browse Residences →", "浏览房源 →", "Смотреть каталог →", "매물 둘러보기 →", "物件を見る →")}</span>
+              </button>
+            </div>
+          ) : (
+            <div className="kin-saved-list">
+              {apartments
+                .filter((a) => savedCodes.includes(a.code))
+                .map((apt) => (
+                  <div
+                    key={`saved-${apt.code}`}
+                    className="kin-saved-item"
+                    onClick={() => {
+                      setSavedSheetOpen(false);
+                      openApartmentDetailModal(apt);
+                    }}
+                  >
+                    <ApartmentPhoto
+                      src={toSeoPhotoSrc(apt.images?.[0], apt, 0)}
+                      alt={getLocalized(apt.title)}
+                      className="kin-saved-item__img"
+                      unavailableText={photoUnavailable}
+                    />
+                    <div className="kin-saved-item__info">
+                      <div className="kin-saved-item__area">{trArea(apt.areaName)}</div>
+                      <div className="kin-saved-item__title">{getLocalized(apt.title)}</div>
+                      <div className="kin-saved-item__price">{formatPrice(apt)}</div>
+                    </div>
+                    <button
+                      type="button"
+                      className="kin-saved-item__remove"
+                      aria-label="Remove"
+                      onClick={(e) => toggleSave(e, apt.code)}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+            </div>
+          )}
+        </div>
+      </SwipeBottomSheet>
+
+      {/* ====================================================================
+          DIALOG 5: MOBILE QUICK CONTACT BOTTOM SHEET (Swipe Down to Close)
+          ==================================================================== */}
+      <SwipeBottomSheet
+        open={contactSheetOpen}
+        onClose={() => setContactSheetOpen(false)}
+        sheetClassName="kin-booking-modal kin-utility-sheet"
+        ariaLabel={tx("Liên hệ KIN Estates", "Contact KIN Estates")}
+        showHandle={true}
+      >
+        <div className="kin-dialog-topbar">
+          <div className="kin-dialog-meta">
+            <span className="kin-dialog-code-pill">KIN ESTATES</span>
+            <span className="kin-dialog-loc-text">{tx("LIÊN HỆ TRỰC TIẾP 24/7", "DIRECT ADVISORY", "直接联系顾问", "ПРЯМАЯ СВЯЗЬ", "직접 문의", "直接お問い合わせ")}</span>
+          </div>
+          <button
+            type="button"
+            className="kin-dialog-close-btn"
+            onClick={() => setContactSheetOpen(false)}
+            aria-label="Close contact sheet"
+          >
+            <span>{tx("Đóng", "Close", "关闭", "Закрыть", "닫기", "閉じる")}</span>
+            <span className="kin-dialog-close-icon">✕</span>
+          </button>
+        </div>
+
+        <div className="kin-utility-sheet__scroll">
+          <p className="kin-contact-sheet-lead">
+            {tx("Chọn kênh nhắn tin thuận tiện nhất — tư vấn miễn phí & dẫn xem nhà trực tiếp tại Đà Nẵng.", "Pick your preferred messenger — free consultation & live/in-person tours in Da Nang.", "选择您最方便的联系方式 — 免费看房咨询与实地/视频带看。", "Выберите удобный мессенджер — бесплатный подбор и показ квартир в Дананге.", "편하신 메신저로 바로 문의하세요 — 다낭 무료 맞춤 투어 지원.", "ご希望の連絡方法をお選びください — ダナン現地・動画内覧無料対応。")}
+          </p>
+
+          <div className="kin-contact-sheet-grid">
+            <a href="https://zalo.me/0389711601" target="_blank" rel="noreferrer" className="kin-contact-sheet-row" onClick={() => setContactSheetOpen(false)}>
+              <span className="contact-circle zalo">Zalo</span>
+              <div className="kin-contact-sheet-row__text">
+                <strong>Zalo — 0389 711 601</strong>
+                <span>{tx("Phản hồi nhanh nhất tại Việt Nam", "Fastest reply in Vietnam")}</span>
+              </div>
+              <IconArrowUpRight size={16} />
+            </a>
+
+            <a href="https://wa.me/84389711601" target="_blank" rel="noreferrer" className="kin-contact-sheet-row" onClick={() => setContactSheetOpen(false)}>
+              <span className="contact-circle whatsapp">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+                </svg>
+              </span>
+              <div className="kin-contact-sheet-row__text">
+                <strong>WhatsApp — +84 389 711 601</strong>
+                <span>{tx("Khách quốc tế · Video call 4K", "International clients · 4K video tour")}</span>
+              </div>
+              <IconArrowUpRight size={16} />
+            </a>
+
+            <a href="https://t.me/KIN_Estates" target="_blank" rel="noreferrer" className="kin-contact-sheet-row" onClick={() => setContactSheetOpen(false)}>
+              <span className="contact-circle telegram">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="22" y1="2" x2="11" y2="13" />
+                  <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                </svg>
+              </span>
+              <div className="kin-contact-sheet-row__text">
+                <strong>Telegram — @KIN_Estates</strong>
+                <span>{tx("Gửi giỏ hàng & video căn hộ gốc", "Original videos & off-market catalog")}</span>
+              </div>
+              <IconArrowUpRight size={16} />
+            </a>
+
+            <div className="kin-contact-sheet-actions">
+              <a href="tel:+84389711601" className="btn-luxe btn-luxe--navy" style={{ flex: 1, textDecoration: "none", justifyContent: "center" }}>
+                <span>{tx("Gọi 0389 711 601", "Call +84 389 711 601")}</span>
+              </a>
+              <button
+                type="button"
+                className="btn-luxe btn-luxe--outline"
+                onClick={() => {
+                  navigator.clipboard?.writeText?.("0389711601");
+                  setCopiedHotline(true);
+                  window.setTimeout(() => setCopiedHotline(false), 1800);
+                }}
+              >
+                <span>{copiedHotline ? tx("Đã chép ✓", "Copied ✓") : tx("Sao chép số", "Copy number")}</span>
+              </button>
+            </div>
           </div>
         </div>
-      )}
+      </SwipeBottomSheet>
 
       {/* ====================================================================
           KIN ESTATES ARCHITECTURAL FOOTER — 100% 6-LANGUAGE SYNCHRONIZED
@@ -7844,43 +7921,110 @@ export const App: React.FC = () => {
       </footer>
 
       {/* ====================================================================
-          MOBILE STICKY BOTTOM CONTACT BAR WITH CRISP VECTOR SVG ICONS
+          NATIVE APP-STYLE MOBILE BOTTOM DOCK (5-Tab Nav on Browse · Booking Bar on Detail)
           ==================================================================== */}
-      <nav className="kin-mobile-contact-bar" aria-label="Direct Contact Bar">
-        <a href="https://zalo.me/0389711601" target="_blank" rel="noreferrer" className="mobile-contact-item">
-          <span className="contact-circle zalo">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      {currentDetailApt ? (
+        <div className="kin-mobile-detail-dock" role="region" aria-label="Quick booking actions">
+          <div className="kin-mobile-detail-dock__price">
+            <strong>{formatPrice(currentDetailApt)}</strong>
+            <span>{trArea(currentDetailApt.areaName)}</span>
+          </div>
+          <div className="kin-mobile-detail-dock__actions">
+            <a
+              href="https://zalo.me/0389711601"
+              target="_blank"
+              rel="noreferrer"
+              className="kin-mobile-dock-zalo"
+              aria-label="Zalo"
+              onClick={() => trackDirectContact("Zalo", currentDetailApt)}
+            >
+              Zalo
+            </a>
+            <button
+              type="button"
+              className="kin-mobile-dock-cta"
+              onClick={() => openBookingModal(currentDetailApt)}
+            >
+              <span>{tx("Hẹn xem nhà", "Book viewing", "预约看房", "Просмотр", "투어 예약", "内覧予約")}</span>
+              <span>→</span>
+            </button>
+          </div>
+        </div>
+      ) : (
+        <nav className="kin-mobile-app-dock" aria-label="Mobile Bottom Navigation">
+          <button
+            type="button"
+            className={`kin-dock-tab ${activeNavPath === "/" && !savedSheetOpen && !contactSheetOpen && !expandMapOpen ? "active" : ""}`}
+            onClick={() => {
+              setSavedSheetOpen(false);
+              setContactSheetOpen(false);
+              navigate("/");
+            }}
+          >
+            <IconHome size={20} />
+            <span>{tx("Khám phá", "Home", "首页", "Главная", "홈", "ホーム")}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`kin-dock-tab ${activeNavPath === "/apartments" && !savedSheetOpen && !contactSheetOpen && !expandMapOpen ? "active" : ""}`}
+            onClick={() => {
+              setSavedSheetOpen(false);
+              setContactSheetOpen(false);
+              navigate("/apartments");
+            }}
+          >
+            <IconGridAll size={20} />
+            <span>{tx("Kho BĐS", "Homes", "房源", "Каталог", "매물", "物件")}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`kin-dock-tab ${expandMapOpen ? "active" : ""}`}
+            onClick={() => {
+              const firstMapUnit = expandMapUnits[0] || apartments[0];
+              if (firstMapUnit) {
+                setExpandMapAptCode(firstMapUnit.code);
+                setExpandMapOpen(true);
+              }
+            }}
+          >
+            <IconMap size={20} />
+            <span>{tx("Bản đồ", "Map", "地图", "Карта", "지도", "地図")}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`kin-dock-tab ${savedSheetOpen ? "active" : ""}`}
+            onClick={() => {
+              setContactSheetOpen(false);
+              setSavedSheetOpen(true);
+            }}
+          >
+            <span className="kin-dock-icon-wrap">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill={savedCodes.length > 0 ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+              {savedCodes.length > 0 && <em className="kin-dock-badge">{savedCodes.length}</em>}
+            </span>
+            <span>{tx("Đã lưu", "Saved", "收藏", "Избр.", "저장", "保存")}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`kin-dock-tab ${contactSheetOpen ? "active" : ""}`}
+            onClick={() => {
+              setSavedSheetOpen(false);
+              setContactSheetOpen(true);
+            }}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
             </svg>
-          </span>
-          <span>Zalo</span>
-        </a>
-        <a href="https://wa.me/84389711601" target="_blank" rel="noreferrer" className="mobile-contact-item">
-          <span className="contact-circle whatsapp">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
-            </svg>
-          </span>
-          <span>WhatsApp</span>
-        </a>
-        <a href="https://t.me/KIN_Estates" target="_blank" rel="noreferrer" className="mobile-contact-item">
-          <span className="contact-circle telegram">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="22" y1="2" x2="11" y2="13" />
-              <polygon points="22 2 15 22 11 13 2 9 22 2" />
-            </svg>
-          </span>
-          <span>Telegram</span>
-        </a>
-        <a href="tel:+84389711601" className="mobile-contact-item">
-          <span className="contact-circle call">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
-            </svg>
-          </span>
-          <span>{tx("Gọi điện", "Call", "电话", "Звонок", "전화", "電話")}</span>
-        </a>
-      </nav>
+            <span>{tx("Liên hệ", "Contact", "联系", "Связь", "문의", "相談")}</span>
+          </button>
+        </nav>
+      )}
     </div>
   );
 };
