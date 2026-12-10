@@ -8428,3 +8428,206 @@ textarea,
     font-size: 0.8rem;
   }
 }
+
+/* ============================================================================
+   ARCHITECTURAL PAGINATION BAR & CATALOG RANGE HEADER (v=20261211l)
+   ============================================================================ */
+.kin-catalog-range-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+  padding: 0.55rem 0.85rem;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid var(--border-light);
+  border-radius: 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.kin-catalog-range-bar__quick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.kin-catalog-mini-nav {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid var(--border-medium);
+  background: #FFFFFF;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.kin-catalog-mini-nav:hover:not(:disabled) {
+  background: #14191F;
+  border-color: #14191F;
+  color: #F5D9B8;
+}
+
+.kin-catalog-mini-nav:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.kin-pagination-wrap {
+  margin-top: 1.65rem;
+  padding: 1.1rem 1.25rem;
+  background: #FFFFFF;
+  border: 1px solid var(--border-light);
+  border-radius: 20px;
+  box-shadow: var(--shadow-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.kin-pagination-meta {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.kin-pagination-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  max-width: 100%;
+}
+
+.kin-pagination-numbers {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.kin-page-btn {
+  min-width: 40px;
+  height: 40px;
+  padding: 0 0.65rem;
+  border-radius: 12px;
+  border: 1px solid rgba(22, 25, 30, 0.12);
+  background: #FAF8F4;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
+}
+
+.kin-page-btn:hover:not(:disabled):not(.is-active) {
+  background: #EFEAE0;
+  border-color: rgba(158, 123, 79, 0.45);
+}
+
+.kin-page-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.kin-page-btn.is-active {
+  background: #14191F;
+  color: #F5D9B8;
+  border-color: #14191F;
+  box-shadow: 0 6px 16px rgba(20, 25, 31, 0.22);
+}
+
+.kin-page-btn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.kin-page-btn--nav {
+  background: #FFFFFF;
+  padding: 0 0.85rem;
+}
+
+.kin-page-ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  color: var(--text-secondary);
+  font-weight: 800;
+  user-select: none;
+}
+
+.kin-pagination-extra {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding-top: 0.3rem;
+  border-top: 1px solid var(--border-light);
+}
+
+@media (max-width: 640px) {
+  .kin-catalog-range-bar {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.76rem;
+    border-radius: 12px;
+  }
+
+  .kin-pagination-wrap {
+    margin-top: 1.25rem;
+    padding: 0.9rem 0.75rem;
+    border-radius: 16px;
+    gap: 0.7rem;
+  }
+
+  .kin-pagination-meta {
+    font-size: 0.76rem;
+  }
+
+  .kin-pagination-controls {
+    gap: 0.28rem;
+  }
+
+  .kin-pagination-numbers {
+    gap: 0.25rem;
+  }
+
+  .kin-page-btn {
+    min-width: 36px;
+    height: 36px;
+    padding: 0 0.4rem;
+    border-radius: 10px;
+    font-size: 0.82rem;
+  }
+
+  .kin-page-btn--nav {
+    min-width: 38px;
+    padding: 0 0.5rem;
+    font-size: 1.05rem;
+  }
+
+  .kin-page-btn__nav-text {
+    display: none;
+  }
+
+  .kin-page-ellipsis {
+    width: 18px;
+    font-size: 0.82rem;
+  }
+}

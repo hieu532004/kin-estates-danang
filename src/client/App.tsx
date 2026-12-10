@@ -21,7 +21,8 @@ import {
   SwipeBottomSheet,
   FacebookPhotoLightbox,
   CardPhotoCarousel,
-  HorizontalScrollRail
+  HorizontalScrollRail,
+  PaginationBar
 } from "./MobileUiKit";
 
 declare const L: any;
@@ -1003,6 +1004,13 @@ export const App: React.FC = () => {
   const [tag, setTag] = useState<string>("all");
   const [sort, setSort] = useState<string>("featured");
   const [mobileFilterOpen, setMobileFilterOpen] = useState<boolean>(false);
+  const parseUrlPage = (search: string): number => {
+    const raw = Number.parseInt(new URLSearchParams(search).get("page") || "1", 10);
+    return Number.isFinite(raw) && raw > 1 ? raw : 1;
+  };
+  const [cataloguePage, setCataloguePage] = useState<number>(() => parseUrlPage(window.location.search));
+  const [homePage, setHomePage] = useState<number>(1);
+  const [detailOtherPage, setDetailOtherPage] = useState<number>(1);
   const photoTouchStartX = useRef<number | null>(null);
 
   // Lead Form State
@@ -1044,6 +1052,7 @@ export const App: React.FC = () => {
       setRoute(parsed.route);
       setLang(nextLang);
       setCurrency(nextLang === "vi" ? "VND" : "USD");
+      setCataloguePage(parseUrlPage(window.location.search));
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -2523,6 +2532,111 @@ export const App: React.FC = () => {
     return list;
   }, [apartments, propCategory, area, landmarkFilter, bedrooms, maxPrice, tag, query, sort, lang, matchesApartmentArea, getApartmentLandmarks]);
 
+  // Pagination calculations (mobile-first page sizes so users never face endless scroll fatigue)
+  const cataloguePageSize = fbIsMobile ? 8 : 12;
+  const catalogueTotalPages = Math.max(1, Math.ceil(filteredApartments.length / cataloguePageSize));
+  const safeCataloguePage = Math.min(Math.max(1, cataloguePage), catalogueTotalPages);
+  const paginatedCatalogueApartments = React.useMemo(
+    () =>
+      filteredApartments.slice(
+        (safeCataloguePage - 1) * cataloguePageSize,
+        safeCataloguePage * cataloguePageSize
+      ),
+    [filteredApartments, safeCataloguePage, cataloguePageSize]
+  );
+  const catalogueRangeStart = filteredApartments.length === 0 ? 0 : (safeCataloguePage - 1) * cataloguePageSize + 1;
+  const catalogueRangeEnd = Math.min(filteredApartments.length, safeCataloguePage * cataloguePageSize);
+
+  const homePageSize = fbIsMobile ? 6 : 9;
+  const homeTotalPages = Math.max(1, Math.ceil(homeCatalogueUnits.length / homePageSize));
+  const safeHomePage = Math.min(Math.max(1, homePage), homeTotalPages);
+  const paginatedHomeUnits = React.useMemo(
+    () =>
+      homeCatalogueUnits.slice(
+        (safeHomePage - 1) * homePageSize,
+        safeHomePage * homePageSize
+      ),
+    [homeCatalogueUnits, safeHomePage, homePageSize]
+  );
+  const homeRangeStart = homeCatalogueUnits.length === 0 ? 0 : (safeHomePage - 1) * homePageSize + 1;
+  const homeRangeEnd = Math.min(homeCatalogueUnits.length, safeHomePage * homePageSize);
+
+  const scrollToSectionTop = (elementId: string) => {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    const targetY = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 84);
+    window.scrollTo({ top: targetY, behavior: "smooth" });
+  };
+
+  const handleCataloguePageChange = (nextPage: number) => {
+    const clamped = Math.min(Math.max(1, nextPage), catalogueTotalPages);
+    setCataloguePage(clamped);
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (clamped > 1) params.set("page", String(clamped));
+      else params.delete("page");
+      const qs = params.toString();
+      const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ""}`;
+      if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
+        window.history.replaceState(window.history.state, "", nextUrl);
+      }
+    } catch {
+      // Ignore history errors in restricted environments
+    }
+    scrollToSectionTop("kin-catalogue-grid-top");
+  };
+
+  const handleHomePageChange = (nextPage: number) => {
+    const clamped = Math.min(Math.max(1, nextPage), homeTotalPages);
+    setHomePage(clamped);
+    scrollToSectionTop("kin-home-catalogue-top");
+  };
+
+  // Keep page in sync with route switches (e.g., Back button to ?page=2) and reset to 1 when filters change
+  const prevPaginatedRouteRef = useRef<string>(route);
+  const catalogueFilterSig = `${propCategory}|${area}|${landmarkFilter}|${bedrooms}|${maxPrice}|${tag}|${query.trim()}|${sort}`;
+  const prevCatalogueFilterSigRef = useRef<string>(catalogueFilterSig);
+
+  useEffect(() => {
+    if (prevPaginatedRouteRef.current !== route) {
+      prevPaginatedRouteRef.current = route;
+      prevCatalogueFilterSigRef.current = catalogueFilterSig;
+      setCataloguePage(parseUrlPage(window.location.search));
+      return;
+    }
+    if (prevCatalogueFilterSigRef.current !== catalogueFilterSig) {
+      prevCatalogueFilterSigRef.current = catalogueFilterSig;
+      setCataloguePage(1);
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.has("page")) {
+          params.delete("page");
+          const qs = params.toString();
+          window.history.replaceState(window.history.state, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+        }
+      } catch {
+        // Ignore history errors
+      }
+    }
+  }, [route, catalogueFilterSig]);
+
+  useEffect(() => {
+    setHomePage(1);
+  }, [homeChipFilter]);
+
+  const formatPageRange = (start: number, end: number, total: number, page: number, totalPages: number) =>
+    tx(
+      `Hiển thị ${start}–${end} / ${total} bất động sản · Trang ${page} / ${totalPages}`,
+      `Showing ${start}–${end} of ${total} residences · Page ${page} of ${totalPages}`,
+      `显示第 ${start}–${end} 套，共 ${total} 套房源 · 第 ${page} / ${totalPages} 页`,
+      `Показано ${start}–${end} из ${total} объектов · Стр. ${page} / ${totalPages}`,
+      `${total}개 중 ${start}–${end} 표시 · ${page} / ${totalPages} 페이지`,
+      `${total}件中 ${start}–${end}件を表示 · ${page} / ${totalPages}ページ`
+    );
+
+  const pagePrevLabel = tx("Trước", "Prev", "上一页", "Назад", "이전", "前へ");
+  const pageNextLabel = tx("Sau", "Next", "下一页", "Далее", "다음", "次へ");
+
   const baseExpandMapUnits = isCatalogueRoute ? (filteredApartments.length ? filteredApartments : apartments) : apartments;
   const expandMapUnits = React.useMemo(() => {
     if (expandClusterCodes && expandClusterCodes.length > 0) {
@@ -3043,6 +3157,43 @@ export const App: React.FC = () => {
           a._id === detailRouteCode
       )
     : null;
+
+  const detailOtherUnits = React.useMemo(() => {
+    if (!currentDetailApt) return [] as Apartment[];
+    return apartments
+      .filter((a) => a.code !== currentDetailApt.code)
+      .filter((a) => {
+        if (detailPageOtherFilter === "same-area") return a.areaName === currentDetailApt.areaName;
+        if (detailPageOtherFilter === "1") return a.bedrooms === 1;
+        if (detailPageOtherFilter === "2") return a.bedrooms === 2;
+        if (detailPageOtherFilter === "3") return (a.bedrooms ?? -1) >= 3;
+        return true;
+      });
+  }, [apartments, currentDetailApt, detailPageOtherFilter]);
+
+  const detailOtherPageSize = 6;
+  const detailOtherTotalPages = Math.max(1, Math.ceil(detailOtherUnits.length / detailOtherPageSize));
+  const safeDetailOtherPage = Math.min(Math.max(1, detailOtherPage), detailOtherTotalPages);
+  const paginatedDetailOtherUnits = React.useMemo(
+    () =>
+      detailOtherUnits.slice(
+        (safeDetailOtherPage - 1) * detailOtherPageSize,
+        safeDetailOtherPage * detailOtherPageSize
+      ),
+    [detailOtherUnits, safeDetailOtherPage]
+  );
+  const detailOtherRangeStart = detailOtherUnits.length === 0 ? 0 : (safeDetailOtherPage - 1) * detailOtherPageSize + 1;
+  const detailOtherRangeEnd = Math.min(detailOtherUnits.length, safeDetailOtherPage * detailOtherPageSize);
+
+  const handleDetailOtherPageChange = (nextPage: number) => {
+    const clamped = Math.min(Math.max(1, nextPage), detailOtherTotalPages);
+    setDetailOtherPage(clamped);
+    scrollToSectionTop("kin-detail-other-top");
+  };
+
+  useEffect(() => {
+    setDetailOtherPage(1);
+  }, [detailRouteCode, detailPageOtherFilter]);
 
   useEffect(() => {
     if (!currentDetailApt || typeof L === "undefined") {
@@ -4329,8 +4480,13 @@ export const App: React.FC = () => {
               </button>
             </div>
 
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.75rem", marginBottom: "1.35rem" }}>
-              <div className="kin-category-bar" style={{ marginBottom: 0 }}>
+            <div id="kin-home-catalogue-top" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.75rem", marginBottom: "1rem" }}>
+              <HorizontalScrollRail
+                tone="light"
+                className="kin-category-bar-rail"
+                trackClassName="kin-category-bar"
+                ariaLabel={tx("Danh mục bất động sản", "Property Categories")}
+              >
                 {categoryMenuItems.map((c) => (
                   <button
                     key={c.key}
@@ -4351,44 +4507,76 @@ export const App: React.FC = () => {
                   <span>♥ {tx("Đã lưu", "Saved", "已收藏", "Сохранено", "저장됨", "保存済")}</span>
                   <span className="kin-cat-pill__count">{savedCodes.length}</span>
                 </button>
-              </div>
-              <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--text-secondary)" }}>
-                {tx(
-                  `Hiển thị ${homeCatalogueUnits.length} / ${apartments.length} bất động sản`,
-                  `Showing ${homeCatalogueUnits.length} of ${apartments.length} residences`,
-                  `显示 ${homeCatalogueUnits.length} / ${apartments.length} 套房源`,
-                  `Показано ${homeCatalogueUnits.length} из ${apartments.length} объектов`,
-                  `총 ${apartments.length}개 중 ${homeCatalogueUnits.length}개 표시`,
-                  `${apartments.length} 件中 ${homeCatalogueUnits.length} 件を表示`
-                )}
+              </HorizontalScrollRail>
+              <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--text-secondary)", fontVariantNumeric: "tabular-nums" }}>
+                {formatPageRange(homeRangeStart, homeRangeEnd, homeCatalogueUnits.length, safeHomePage, homeTotalPages)}
               </span>
             </div>
 
             {/* Quick Tourist Hotspot Discovery Bar on Homepage */}
-            <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", overflowX: "auto", paddingBottom: "0.35rem", marginBottom: "1.15rem", scrollbarWidth: "none" }}>
-              <span style={{ fontSize: "0.73rem", fontWeight: 800, color: "var(--accent-bronze-dark)", textTransform: "uppercase", letterSpacing: "0.06em", whiteSpace: "nowrap", marginRight: "0.25rem" }}>
-                {tx("Gần điểm đến:", "Near Hotspot:", "热门地标：", "Рядом с:", "인기 명소 근처:", "人気スポット周辺:")}
-              </span>
-              {LANDMARK_HOTSPOTS.map((spot) => {
-                const cnt = landmarkCounts[spot.slug] || 0;
-                const isAct = homeChipFilter === `lm:${spot.slug}`;
-                return (
-                  <button
-                    key={`home-lm-${spot.slug}`}
-                    type="button"
-                    className={`filter-chip-btn ${isAct ? "active" : ""}`}
-                    style={{ whiteSpace: "nowrap" }}
-                    onClick={() => setHomeChipFilter(isAct ? "all" : `lm:${spot.slug}`)}
-                  >
-                    {spot.short} ({cnt})
-                  </button>
-                );
-              })}
+            <div style={{ marginBottom: "1.15rem" }}>
+              <HorizontalScrollRail
+                tone="light"
+                trackClassName="kin-landmarks-track"
+                ariaLabel={tx("Điểm đến nổi bật tại Đà Nẵng", "Popular Da Nang Hotspots")}
+              >
+                <span style={{ fontSize: "0.73rem", fontWeight: 800, color: "var(--accent-bronze-dark)", textTransform: "uppercase", letterSpacing: "0.06em", whiteSpace: "nowrap", marginRight: "0.25rem" }}>
+                  {tx("Gần điểm đến:", "Near Hotspot:", "热门地标：", "Рядом с:", "인기 명소 근처:", "人気スポット周辺:")}
+                </span>
+                {LANDMARK_HOTSPOTS.map((spot) => {
+                  const cnt = landmarkCounts[spot.slug] || 0;
+                  const isAct = homeChipFilter === `lm:${spot.slug}`;
+                  return (
+                    <button
+                      key={`home-lm-${spot.slug}`}
+                      type="button"
+                      className={`filter-chip-btn ${isAct ? "active" : ""}`}
+                      style={{ whiteSpace: "nowrap" }}
+                      onClick={() => setHomeChipFilter(isAct ? "all" : `lm:${spot.slug}`)}
+                    >
+                      {spot.short} ({cnt})
+                    </button>
+                  );
+                })}
+              </HorizontalScrollRail>
             </div>
 
             <div className="cards-grid">
-              {homeCatalogueUnits.map(renderApartmentCard)}
+              {paginatedHomeUnits.map(renderApartmentCard)}
             </div>
+
+            <PaginationBar
+              currentPage={safeHomePage}
+              totalItems={homeCatalogueUnits.length}
+              pageSize={homePageSize}
+              onPageChange={handleHomePageChange}
+              summaryLabel={formatPageRange(
+                homeRangeStart,
+                homeRangeEnd,
+                homeCatalogueUnits.length,
+                safeHomePage,
+                homeTotalPages
+              )}
+              prevLabel={pagePrevLabel}
+              nextLabel={pageNextLabel}
+              ariaLabel={tx("Phân trang danh mục trang chủ", "Homepage Residences Pagination")}
+              extraAction={
+                <button
+                  type="button"
+                  className="btn-luxe btn-luxe--outline"
+                  onClick={() => navigate("/apartments")}
+                >
+                  {tx(
+                    `Mở toàn bộ kho ${apartments.length} BĐS & Bản đồ →`,
+                    `Open Full ${apartments.length} Residences & Map →`,
+                    `打开全部 ${apartments.length} 套房源与地图 →`,
+                    `Все ${apartments.length} объектов и карта →`,
+                    `전체 ${apartments.length}개 매물 & 지도 열기 →`,
+                    `全 ${apartments.length} 件の一覧と地図を見る →`
+                  )}
+                </button>
+              }
+            />
           </section>
 
           {/* SECTION 02: 6 QUẬN & KHU VỰC TRỌNG ĐIỂM ĐÀ NẴNG */}
@@ -5544,11 +5732,62 @@ export const App: React.FC = () => {
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "7fr 5fr", gap: "1.75rem", alignItems: "start" }} className="catalogue-split-grid">
-              <div>
+              <div id="kin-catalogue-grid-top">
                 {filteredApartments.length > 0 ? (
-                  <div className="cards-grid">
-                    {filteredApartments.map(renderApartmentCard)}
-                  </div>
+                  <>
+                    <div className="kin-catalog-range-bar">
+                      <span>
+                        {formatPageRange(
+                          catalogueRangeStart,
+                          catalogueRangeEnd,
+                          filteredApartments.length,
+                          safeCataloguePage,
+                          catalogueTotalPages
+                        )}
+                      </span>
+                      {catalogueTotalPages > 1 && (
+                        <div className="kin-catalog-range-bar__quick">
+                          <button
+                            type="button"
+                            className="kin-catalog-mini-nav"
+                            disabled={safeCataloguePage <= 1}
+                            aria-label={pagePrevLabel}
+                            onClick={() => handleCataloguePageChange(safeCataloguePage - 1)}
+                          >
+                            ‹
+                          </button>
+                          <button
+                            type="button"
+                            className="kin-catalog-mini-nav"
+                            disabled={safeCataloguePage >= catalogueTotalPages}
+                            aria-label={pageNextLabel}
+                            onClick={() => handleCataloguePageChange(safeCataloguePage + 1)}
+                          >
+                            ›
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    <div className="cards-grid">
+                      {paginatedCatalogueApartments.map(renderApartmentCard)}
+                    </div>
+                    <PaginationBar
+                      currentPage={safeCataloguePage}
+                      totalItems={filteredApartments.length}
+                      pageSize={cataloguePageSize}
+                      onPageChange={handleCataloguePageChange}
+                      summaryLabel={formatPageRange(
+                        catalogueRangeStart,
+                        catalogueRangeEnd,
+                        filteredApartments.length,
+                        safeCataloguePage,
+                        catalogueTotalPages
+                      )}
+                      prevLabel={pagePrevLabel}
+                      nextLabel={pageNextLabel}
+                      ariaLabel={tx("Phân trang danh sách bất động sản", "Residences Pagination")}
+                    />
+                  </>
                 ) : (
                   <div>
                     <div style={{ background: "#FFFFFF", border: "1px solid var(--border-light)", borderRadius: "18px", padding: "1.35rem 1.5rem", marginBottom: "1.25rem", boxShadow: "var(--shadow-soft)" }}>
@@ -6427,18 +6666,25 @@ export const App: React.FC = () => {
                 </div>
               </div>
 
-              <div className="cards-grid">
-                {apartments
-                  .filter((a) => a.code !== currentDetailApt.code)
-                  .filter((a) => {
-                    if (detailPageOtherFilter === "same-area") return a.areaName === currentDetailApt.areaName;
-                    if (detailPageOtherFilter === "1") return a.bedrooms === 1;
-                    if (detailPageOtherFilter === "2") return a.bedrooms === 2;
-                    if (detailPageOtherFilter === "3") return (a.bedrooms ?? -1) >= 3;
-                    return true;
-                  })
-                  .map(renderApartmentCard)}
+              <div id="kin-detail-other-top" className="cards-grid">
+                {paginatedDetailOtherUnits.map(renderApartmentCard)}
               </div>
+              <PaginationBar
+                currentPage={safeDetailOtherPage}
+                totalItems={detailOtherUnits.length}
+                pageSize={detailOtherPageSize}
+                onPageChange={handleDetailOtherPageChange}
+                summaryLabel={formatPageRange(
+                  detailOtherRangeStart,
+                  detailOtherRangeEnd,
+                  detailOtherUnits.length,
+                  safeDetailOtherPage,
+                  detailOtherTotalPages
+                )}
+                prevLabel={pagePrevLabel}
+                nextLabel={pageNextLabel}
+                ariaLabel={tx("Phân trang các bất động sản khác", "Other Residences Pagination")}
+              />
             </section>
           </div>
         </main>

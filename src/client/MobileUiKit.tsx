@@ -996,3 +996,108 @@ export const HorizontalScrollRail: React.FC<HorizontalScrollRailProps> = ({
     </div>
   );
 };
+
+/* ============================================================================
+   7. ARCHITECTURAL PAGINATION BAR (Mobile-First, Smart Ellipsis, 6 Languages)
+   ============================================================================ */
+export interface PaginationBarProps {
+  currentPage: number;
+  totalItems: number;
+  pageSize: number;
+  onPageChange: (page: number) => void;
+  summaryLabel: string;
+  prevLabel: string;
+  nextLabel: string;
+  ariaLabel?: string;
+  extraAction?: React.ReactNode;
+  className?: string;
+}
+
+function buildPaginationTokens(current: number, total: number): Array<number | "ellipsis-left" | "ellipsis-right"> {
+  if (total <= 5) {
+    return Array.from({ length: total }, (_, idx) => idx + 1);
+  }
+  if (current <= 3) {
+    return [1, 2, 3, 4, "ellipsis-right", total];
+  }
+  if (current >= total - 2) {
+    return [1, "ellipsis-left", total - 3, total - 2, total - 1, total];
+  }
+  return [1, "ellipsis-left", current - 1, current, current + 1, "ellipsis-right", total];
+}
+
+export const PaginationBar: React.FC<PaginationBarProps> = ({
+  currentPage,
+  totalItems,
+  pageSize,
+  onPageChange,
+  summaryLabel,
+  prevLabel,
+  nextLabel,
+  ariaLabel = "Pagination",
+  extraAction,
+  className = ""
+}) => {
+  const totalPages = Math.max(1, Math.ceil(totalItems / Math.max(1, pageSize)));
+  if (totalPages <= 1 && !extraAction) return null;
+
+  const safePage = Math.min(Math.max(1, currentPage), totalPages);
+  const tokens = buildPaginationTokens(safePage, totalPages);
+
+  return (
+    <nav className={`kin-pagination-wrap ${className}`.trim()} aria-label={ariaLabel}>
+      <div className="kin-pagination-meta">{summaryLabel}</div>
+
+      {totalPages > 1 && (
+        <div className="kin-pagination-controls" role="group" aria-label={ariaLabel}>
+          <button
+            type="button"
+            className="kin-page-btn kin-page-btn--nav"
+            disabled={safePage <= 1}
+            aria-label={prevLabel}
+            onClick={() => onPageChange(safePage - 1)}
+          >
+            <span aria-hidden="true">‹</span>
+            <span className="kin-page-btn__nav-text">{prevLabel}</span>
+          </button>
+
+          <div className="kin-pagination-numbers">
+            {tokens.map((tok) =>
+              typeof tok === "string" ? (
+                <span key={tok} className="kin-page-ellipsis" aria-hidden="true">
+                  …
+                </span>
+              ) : (
+                <button
+                  key={tok}
+                  type="button"
+                  className={`kin-page-btn ${tok === safePage ? "is-active" : ""}`}
+                  aria-current={tok === safePage ? "page" : undefined}
+                  aria-label={`Page ${tok}`}
+                  onClick={() => {
+                    if (tok !== safePage) onPageChange(tok);
+                  }}
+                >
+                  {tok}
+                </button>
+              )
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="kin-page-btn kin-page-btn--nav"
+            disabled={safePage >= totalPages}
+            aria-label={nextLabel}
+            onClick={() => onPageChange(safePage + 1)}
+          >
+            <span className="kin-page-btn__nav-text">{nextLabel}</span>
+            <span aria-hidden="true">›</span>
+          </button>
+        </div>
+      )}
+
+      {extraAction && <div className="kin-pagination-extra">{extraAction}</div>}
+    </nav>
+  );
+};
