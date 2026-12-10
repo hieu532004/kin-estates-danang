@@ -6856,8 +6856,16 @@ textarea,
 }
 
 /* ============================================================================
-   AIRBNB-STYLE FULLSCREEN INTERACTIVE MAP & CLEAN MOBILE PREVIEW (v=20261211h)
+   AIRBNB-STYLE FULLSCREEN INTERACTIVE MAP & CLEAN MOBILE PREVIEW (v=20261211i)
    ============================================================================ */
+.homii-pin-wrap {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  background: transparent !important;
+  border: none !important;
+}
+
 .kin-map-cluster-pin {
   display: inline-flex;
   align-items: center;
@@ -6944,8 +6952,8 @@ textarea,
   }
 
   .showcase-map-canvas-wrap {
-    min-height: 248px !important;
-    height: 248px !important;
+    min-height: 272px !important;
+    height: 272px !important;
   }
 
   .showcase-map-canvas-wrap .map-floating-preview-card,
@@ -6962,25 +6970,114 @@ textarea,
     z-index: 480;
     flex-direction: column;
     justify-content: space-between;
-    padding: 10px 12px 12px;
-    background: linear-gradient(180deg, rgba(14, 18, 24, 0.08) 0%, rgba(14, 18, 24, 0.03) 50%, rgba(14, 18, 24, 0.42) 100%);
-    cursor: pointer;
-    touch-action: pan-y;
+    padding: 10px 10px 10px;
+    background: linear-gradient(180deg, rgba(14, 18, 24, 0.08) 0%, rgba(14, 18, 24, 0) 32%, rgba(14, 18, 24, 0) 68%, rgba(14, 18, 24, 0.34) 100%);
+    pointer-events: none;
+  }
+
+  .kin-home-map-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    width: 100%;
   }
 
   .kin-home-map-launch-top {
     display: inline-flex;
-    align-self: flex-start;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     background: rgba(255, 255, 255, 0.94);
     backdrop-filter: blur(10px);
     color: #14191F;
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-weight: 800;
-    padding: 5px 11px;
+    padding: 5px 10px;
     border-radius: 999px;
     box-shadow: 0 4px 14px rgba(14, 18, 24, 0.14);
+    pointer-events: auto;
+  }
+
+  .kin-home-map-expand-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(20, 25, 31, 0.9);
+    backdrop-filter: blur(10px);
+    color: #F5D9B8;
+    border: 1px solid rgba(245, 217, 184, 0.3);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    font-weight: 800;
+    cursor: pointer;
+    pointer-events: auto;
+    box-shadow: 0 4px 14px rgba(14, 18, 24, 0.2);
+  }
+
+  .kin-home-cluster-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    pointer-events: auto;
+    padding: 2px 0;
+  }
+
+  .kin-home-cluster-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .kin-home-cluster-reset {
+    flex: 0 0 auto;
+    border: 1px solid rgba(245, 217, 184, 0.35);
+    background: rgba(20, 25, 31, 0.94);
+    color: #F5D9B8;
+    border-radius: 999px;
+    padding: 7px 11px;
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(14, 18, 24, 0.24);
+  }
+
+  .kin-home-cluster-chip {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid rgba(20, 25, 31, 0.14);
+    background: rgba(255, 255, 255, 0.96);
+    color: #14191F;
+    border-radius: 999px;
+    padding: 7px 11px;
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(14, 18, 24, 0.18);
+  }
+
+  .kin-home-cluster-chip span {
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .kin-home-cluster-chip.active {
+    background: linear-gradient(135deg, #E2BE8D 0%, #C59B6D 100%);
+    color: #14191F;
+    border-color: #14191F;
+  }
+
+  .kin-home-cluster-chip.active span {
+    color: #14191F;
+    font-weight: 700;
   }
 
   .kin-home-map-launch-cta {
@@ -6993,13 +7090,14 @@ textarea,
     color: #FFFFFF;
     padding: 0.72rem 1rem;
     font-family: var(--font-sans);
-    font-size: 0.85rem;
+    font-size: 0.84rem;
     font-weight: 800;
     display: flex;
     align-items: center;
     justify-content: space-between;
     box-shadow: 0 10px 24px rgba(14, 18, 24, 0.28);
     cursor: pointer;
+    pointer-events: auto;
   }
 
   .kin-home-map-launch-cta span:last-child {

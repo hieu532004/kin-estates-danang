@@ -935,6 +935,7 @@ export const App: React.FC = () => {
   const expandMarkersLayerRef = useRef<any>(null);
   const [expandMapZoom, setExpandMapZoom] = useState<number>(13);
   const [expandClusterCodes, setExpandClusterCodes] = useState<string[] | null>(null);
+  const [showcaseClusterCodes, setShowcaseClusterCodes] = useState<string[] | null>(null);
   const isTouchMobileViewport = () =>
     typeof window !== "undefined" && window.matchMedia("(max-width: 920px)").matches;
   const [savedSheetOpen, setSavedSheetOpen] = useState<boolean>(false);
@@ -2178,13 +2179,16 @@ export const App: React.FC = () => {
 
   const showcaseUnits = React.useMemo(() => {
     const base =
-      showcaseBldgFilter === "all"
-        ? [...apartments]
-        : apartments.filter((a) =>
-            (a.building || "").toLowerCase().includes(showcaseBldgFilter.toLowerCase())
-          );
-    return base.sort(compareClientApartmentPriority);
-  }, [apartments, showcaseBldgFilter]);
+      showcaseClusterCodes && showcaseClusterCodes.length > 0
+        ? apartments.filter((a) => showcaseClusterCodes.includes(a.code))
+        : showcaseBldgFilter === "all"
+          ? [...apartments]
+          : apartments.filter((a) =>
+              (a.building || "").toLowerCase().includes(showcaseBldgFilter.toLowerCase())
+            );
+    const list = base.length > 0 ? base : [...apartments];
+    return list.sort(compareClientApartmentPriority);
+  }, [apartments, showcaseBldgFilter, showcaseClusterCodes]);
 
   const activeShowcaseAptIdx = Math.max(0, showcaseUnits.findIndex((apt) => apt.code === showcaseAptCode));
   const activeShowcaseApt = showcaseUnits[activeShowcaseAptIdx] || apartments[0];
@@ -2725,10 +2729,20 @@ export const App: React.FC = () => {
       const marker = L.marker(point, { icon, title: getAptField(first, "address").trim() || first.building }).addTo(map);
       marker.on("click", (e: any) => {
         if (e && e.originalEvent) e.originalEvent.stopPropagation();
-        setShowcaseBldgFilter(first.building || "all");
-        setShowcaseAptCode(first.code);
-        setMapPinListOpen(true);
-        map.flyTo(point, 14, { duration: 0.55 });
+        const sortedUnits = [...units].sort((a, b) => a.priceUsd - b.priceUsd);
+        setShowcasePaused(true);
+        if (isTouchMobileViewport()) {
+          setShowcaseBldgFilter("all");
+          setShowcaseClusterCodes(sortedUnits.map((u) => u.code));
+          setShowcaseAptCode(sortedUnits[0].code);
+          setMapPinListOpen(false);
+        } else {
+          setShowcaseClusterCodes(null);
+          setShowcaseBldgFilter(first.building || "all");
+          setShowcaseAptCode(sortedUnits[0].code);
+          setMapPinListOpen(true);
+          map.flyTo(point, 14, { duration: 0.55 });
+        }
       });
     });
 
@@ -2891,6 +2905,7 @@ export const App: React.FC = () => {
         }).addTo(layer);
         marker.on("click", (e: any) => {
           if (e?.originalEvent) e.originalEvent.stopPropagation();
+          setExpandClusterCodes((prev) => (prev && prev.includes(apt.code) ? prev : null));
           setExpandMapAptCode(apt.code);
           map.panTo([finalLat, finalLng], { animate: true, duration: 0.35 });
         });
@@ -4007,32 +4022,79 @@ export const App: React.FC = () => {
                         <div className={`showcase-map-canvas-wrap ${unlockedInlineMap === "hero" ? "" : "kin-map-scroll-safe"}`}>
                           <div id="hero-showcase-map" style={{ width: "100%", height: "100%" }} />
 
-                          {/* Mobile-Only Zero-Clutter Fullscreen Map Launch Overlay (Prevents Cramped Map + Scroll Trap) */}
-                          <div
-                            className="kin-home-map-launch-overlay"
-                            onClick={() => {
-                              setExpandClusterCodes(null);
-                              setExpandMapAptCode(activeShowcaseApt.code);
-                              setExpandMapOpen(true);
-                            }}
-                          >
-                            <span className="kin-home-map-launch-top">
-                              <IconMapPin size={13} />
-                              <span>{tx(`Bản đồ Đà Nẵng · ${apartments.length} BĐS`, `Da Nang Map · ${apartments.length} units`, `岘港地图 · ${apartments.length} 套`, `Карта Дананга · ${apartments.length}`, `다낭 지도 · ${apartments.length}건`, `ダナン地図・${apartments.length}件`)}</span>
-                            </span>
-                            <button
-                              type="button"
-                              className="kin-home-map-launch-cta"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setExpandClusterCodes(null);
-                                setExpandMapAptCode(activeShowcaseApt.code);
-                                setExpandMapOpen(true);
-                              }}
-                            >
-                              <span>🗺 {tx(`Mở bản đồ tương tác (${apartments.length} căn)`, `Open Interactive Map (${apartments.length})`, `打开交互大地图 (${apartments.length})`, `Открыть карту (${apartments.length})`, `전체 인터랙티브 지도 (${apartments.length})`, `インタラクティブ地図 (${apartments.length})`)}</span>
-                              <span>⤢</span>
-                            </button>
+                          {/* Mobile Interactive Cluster Map Overlay (Pointer-Events Pass-Through so Every Price Cluster is Tappable!) */}
+                          <div className="kin-home-map-launch-overlay">
+                            <div className="kin-home-map-top-row">
+                              <span className="kin-home-map-launch-top">
+                                <IconMapPin size={13} />
+                                <span>
+                                  {showcaseClusterCodes
+                                    ? tx(`Đang chọn cụm (${showcaseUnits.length} căn)`, `Cluster (${showcaseUnits.length} units)`, `当前区域 (${showcaseUnits.length} 套)`, `Район (${showcaseUnits.length})`, `선택 구역 (${showcaseUnits.length}건)`, `選択エリア (${showcaseUnits.length}件)`)
+                                    : tx(`Chạm cụm giá để xem nhanh`, `Tap any price to preview`, `点击价格快速预览`, `Нажмите на цену`, `가격을 눌러 빠른 보기`, `価格タップで即プレビュー`)}
+                                </span>
+                              </span>
+                              <button
+                                type="button"
+                                className="kin-home-map-expand-pill"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setExpandClusterCodes(showcaseClusterCodes);
+                                  setExpandMapAptCode(activeShowcaseApt.code);
+                                  setExpandMapOpen(true);
+                                }}
+                              >
+                                <span>⤢ {tx("Toàn màn hình", "Full map", "全屏地图", "На весь экран", "전체 지도", "全画面")}</span>
+                              </button>
+                            </div>
+
+                            {showcaseClusterCodes && showcaseUnits.length > 0 ? (
+                              <div className="kin-home-cluster-strip">
+                                <button
+                                  type="button"
+                                  className="kin-home-cluster-reset"
+                                  aria-label={tx("Xem tất cả 40 căn", "Reset to all units")}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setShowcaseClusterCodes(null);
+                                    setShowcasePaused(false);
+                                  }}
+                                >
+                                  ✕ {tx("Tất cả", "All", "全部", "Все", "전체", "全件")}
+                                </button>
+                                {showcaseUnits.map((u) => {
+                                  const isSel = u.code === activeShowcaseApt.code;
+                                  return (
+                                    <button
+                                      key={u.code}
+                                      type="button"
+                                      className={`kin-home-cluster-chip ${isSel ? "active" : ""}`}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setShowcasePaused(true);
+                                        setShowcaseAptCode(u.code);
+                                      }}
+                                    >
+                                      <strong>{formatPinPrice(u.priceUsd, false, u.priceVnd)}</strong>
+                                      <span>· {u.bedrooms ?? 1}{tx("PN", "BR", "室", "сп", "룸", "LDK")}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                className="kin-home-map-launch-cta"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setExpandClusterCodes(null);
+                                  setExpandMapAptCode(activeShowcaseApt.code);
+                                  setExpandMapOpen(true);
+                                }}
+                              >
+                                <span>🗺 {tx(`Mở bản đồ tương tác (${apartments.length} căn)`, `Open Interactive Map (${apartments.length})`, `打开交互大地图 (${apartments.length})`, `Открыть карту (${apartments.length})`, `전체 인터랙티브 지도 (${apartments.length})`, `インタラクティブ地図 (${apartments.length})`)}</span>
+                                <span>⤢</span>
+                              </button>
+                            )}
                           </div>
 
                           <button
