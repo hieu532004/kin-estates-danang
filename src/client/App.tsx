@@ -4057,8 +4057,8 @@ export const App: React.FC = () => {
                                 <IconMapPin size={13} />
                                 <span>
                                   {showcaseClusterCodes
-                                    ? tx(`Đang chọn cụm (${showcaseUnits.length} căn)`, `Cluster (${showcaseUnits.length} units)`, `当前区域 (${showcaseUnits.length} 套)`, `Район (${showcaseUnits.length})`, `선택 구역 (${showcaseUnits.length}건)`, `選択エリア (${showcaseUnits.length}件)`)
-                                    : tx(`Chạm cụm giá để xem nhanh`, `Tap any price to preview`, `点击价格快速预览`, `Нажмите на цену`, `가격을 눌러 빠른 보기`, `価格タップで即プレビュー`)}
+                                    ? tx(`Cụm đang chọn (${showcaseUnits.length} căn)`, `Cluster (${showcaseUnits.length} units)`, `当前区域 (${showcaseUnits.length} 套)`, `Район (${showcaseUnits.length})`, `선택 구역 (${showcaseUnits.length}건)`, `選択エリア (${showcaseUnits.length}件)`)
+                                    : tx(`Chạm giá xem nhanh`, `Tap price to preview`, `点击价格快速预览`, `Нажмите на цену`, `가격 눌러 빠른 보기`, `価格タップでプレビュー`)}
                                 </span>
                               </span>
                               <button
@@ -5347,7 +5347,7 @@ export const App: React.FC = () => {
                   <div className="kin-dialog-meta">
                     <span className="kin-dialog-code-pill">{tx("BỘ LỌC", "FILTERS", "筛选", "ФИЛЬТР", "필터", "絞込")}</span>
                     <span className="kin-dialog-loc-text">
-                      {filteredApartments.length} {tx("bất động sản phù hợp", "matching residences", "套匹配房源", "объектов", "개 매물", "件該当")}
+                      {filteredApartments.length} {tx("BĐS phù hợp", "matches", "套房源", "объектов", "개 매물", "件該当")}
                     </span>
                   </div>
                   <button

@@ -6087,8 +6087,19 @@ textarea,
   to { opacity: 0; }
 }
 
+@keyframes kinSheetBackdropBgIn {
+  from {
+    background: rgba(14, 17, 22, 0);
+  }
+  to {
+    background: rgba(14, 17, 22, 0.74);
+  }
+}
+
 .kin-sheet-backdrop {
   z-index: 4000 !important;
+  opacity: 1 !important;
+  animation: kinSheetBackdropBgIn 0.22s ease-out both !important;
 }
 
 .kin-sheet-backdrop.is-closing {
@@ -6990,12 +7001,16 @@ textarea,
     background: rgba(255, 255, 255, 0.94);
     backdrop-filter: blur(10px);
     color: #14191F;
-    font-size: 0.72rem;
+    font-size: 0.69rem;
     font-weight: 800;
-    padding: 5px 10px;
+    padding: 5px 9px;
     border-radius: 999px;
     box-shadow: 0 4px 14px rgba(14, 18, 24, 0.14);
     pointer-events: auto;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
   }
 
   .kin-home-map-expand-pill {
@@ -7009,10 +7024,12 @@ textarea,
     border-radius: 999px;
     padding: 5px 10px;
     font-family: var(--font-sans);
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     font-weight: 800;
     cursor: pointer;
     pointer-events: auto;
+    white-space: nowrap;
+    flex-shrink: 0;
     box-shadow: 0 4px 14px rgba(14, 18, 24, 0.2);
   }
 
@@ -7522,12 +7539,17 @@ textarea,
   background: linear-gradient(270deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0) 100%);
 }
 
+.kin-hscroll-rail--dark {
+  overflow: hidden;
+  border-radius: 999px;
+}
+
 .kin-hscroll-rail--dark.can-left::before {
-  background: linear-gradient(90deg, rgba(18, 23, 31, 0.72) 0%, rgba(18, 23, 31, 0) 100%);
+  background: linear-gradient(90deg, rgba(16, 21, 28, 0.78) 0%, rgba(16, 21, 28, 0) 100%);
 }
 
 .kin-hscroll-rail--dark.can-right::after {
-  background: linear-gradient(270deg, rgba(18, 23, 31, 0.72) 0%, rgba(18, 23, 31, 0) 100%);
+  background: linear-gradient(270deg, rgba(16, 21, 28, 0.78) 0%, rgba(16, 21, 28, 0) 100%);
 }
 
 .kin-hscroll-btn {
