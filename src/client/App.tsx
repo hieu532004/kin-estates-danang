@@ -5113,30 +5113,30 @@ export const App: React.FC = () => {
         <main className="page-route">
           <div className="page-container">
             <div className="apt-detail-streamlined-wrap">
-              {/* Top Breadcrumb & Back Navigation */}
+              {/* Top Breadcrumb & Back Navigation — Clean 1-Row Mobile Bar */}
               <div className="apt-detail-breadcrumb">
-                <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
+                <div className="apt-detail-breadcrumb__left">
                   <button
                     type="button"
                     className="apt-detail-back-btn"
                     onClick={() => navigate("/apartments")}
                   >
-                    <span>← {tx("Tất cả căn hộ", "All Apartments", "所有公寓", "Все квартиры", "전체 아파트", "すべての物件")}</span>
+                    <span>← {tx("Kho BĐS", "All Homes", "全部房源", "Каталог", "전체 매물", "物件一覧")}</span>
                   </button>
-                  <span style={{ fontSize: "0.82rem", color: "var(--text-muted)", fontWeight: 600 }}>
+                  <span className="apt-detail-breadcrumb__meta">
                     {trArea(currentDetailApt.areaName)}{currentDetailApt.building ? <> · <strong style={{ color: "var(--text-primary)" }}>{getAptField(currentDetailApt, "building")}</strong></> : null}
                   </span>
                 </div>
 
                 <button
                   type="button"
-                  className="apt-detail-back-btn"
+                  className={`apt-detail-back-btn apt-detail-save-btn ${savedCodes.includes(currentDetailApt.code) ? "saved" : ""}`}
                   onClick={(e) => toggleSave(e, currentDetailApt.code)}
                 >
                   <span>
                     {savedCodes.includes(currentDetailApt.code)
                       ? tx("♥ Đã lưu", "♥ Saved", "♥ 已收藏", "♥ Сохранено", "♥ 저장됨", "♥ 保存済")
-                      : tx("♡ Lưu căn hộ", "♡ Save", "♡ 收藏", "♡ Сохранить", "♡ 저장", "♡ 保存")}
+                      : tx("♡ Lưu", "♡ Save", "♡ 收藏", "♡ Сохранить", "♡ 저장", "♡ 保存")}
                   </span>
                 </button>
               </div>
@@ -5273,47 +5273,113 @@ export const App: React.FC = () => {
                 </div>
 
                 <div className="apt-messenger-pills">
-                  <a
-                    href="https://zalo.me/0389711601"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="apt-messenger-pill"
-                    onClick={() => trackDirectContact("Zalo", currentDetailApt)}
-                  >
-                    <span className="apt-messenger-icon zalo">Zalo</span>
-                    <span>Zalo</span>
-                  </a>
-
-                  <a
-                    href="https://wa.me/84389711601"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="apt-messenger-pill"
-                    onClick={() => trackDirectContact("WhatsApp", currentDetailApt)}
-                  >
-                    <span className="apt-messenger-icon whatsapp">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
-                      </svg>
-                    </span>
-                    <span>WhatsApp</span>
-                  </a>
-
-                  <a
-                    href="https://t.me/KIN_Estates"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="apt-messenger-pill"
-                    onClick={() => trackDirectContact("Telegram", currentDetailApt)}
-                  >
-                    <span className="apt-messenger-icon telegram">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-                        <line x1="22" y1="2" x2="11" y2="13" />
-                        <polygon points="22 2 15 22 11 13 2 9 22 2" />
-                      </svg>
-                    </span>
-                    <span>Telegram</span>
-                  </a>
+                  {lang === "vi" ? (
+                    <>
+                      <a
+                        href="https://zalo.me/0389711601"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="apt-messenger-pill is-primary"
+                        onClick={() => trackDirectContact("Zalo", currentDetailApt)}
+                      >
+                        <span className="apt-messenger-icon zalo">Zalo</span>
+                        <span>Zalo</span>
+                      </a>
+                      <a
+                        href="https://wa.me/84389711601"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="apt-messenger-pill"
+                        onClick={() => trackDirectContact("WhatsApp", currentDetailApt)}
+                      >
+                        <span className="apt-messenger-icon whatsapp">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+                          </svg>
+                        </span>
+                        <span>WhatsApp</span>
+                      </a>
+                      <a
+                        href="https://t.me/KIN_Estates"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="apt-messenger-pill"
+                        onClick={() => trackDirectContact("Telegram", currentDetailApt)}
+                      >
+                        <span className="apt-messenger-icon telegram">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                            <line x1="22" y1="2" x2="11" y2="13" />
+                            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                          </svg>
+                        </span>
+                        <span>Telegram</span>
+                      </a>
+                    </>
+                  ) : lang === "ru" ? (
+                    <>
+                      <a
+                        href="https://t.me/KIN_Estates"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="apt-messenger-pill is-primary"
+                        onClick={() => trackDirectContact("Telegram", currentDetailApt)}
+                      >
+                        <span className="apt-messenger-icon telegram">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                            <line x1="22" y1="2" x2="11" y2="13" />
+                            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                          </svg>
+                        </span>
+                        <span>Telegram</span>
+                      </a>
+                      <a
+                        href="https://wa.me/84389711601"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="apt-messenger-pill"
+                        onClick={() => trackDirectContact("WhatsApp", currentDetailApt)}
+                      >
+                        <span className="apt-messenger-icon whatsapp">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+                          </svg>
+                        </span>
+                        <span>WhatsApp</span>
+                      </a>
+                    </>
+                  ) : (
+                    <>
+                      <a
+                        href="https://wa.me/84389711601"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="apt-messenger-pill is-primary"
+                        onClick={() => trackDirectContact("WhatsApp", currentDetailApt)}
+                      >
+                        <span className="apt-messenger-icon whatsapp">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+                          </svg>
+                        </span>
+                        <span>WhatsApp</span>
+                      </a>
+                      <a
+                        href="https://t.me/KIN_Estates"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="apt-messenger-pill"
+                        onClick={() => trackDirectContact("Telegram", currentDetailApt)}
+                      >
+                        <span className="apt-messenger-icon telegram">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                            <line x1="22" y1="2" x2="11" y2="13" />
+                            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                          </svg>
+                        </span>
+                        <span>Telegram</span>
+                      </a>
+                    </>
+                  )}
                 </div>
 
                 <div className="apt-next-step-footnote">
@@ -5356,149 +5422,235 @@ export const App: React.FC = () => {
               </div>
 
               <div className="apt-detail-main-copy">
-                <h1 className="section-heading-serif" style={{ fontSize: "clamp(1.48rem, 2.5vw, 2.15rem)", marginBottom: "0.45rem" }}>
+                <div className="apt-detail-status-eyebrow">
+                  <span className="apt-detail-area-pill">{trArea(currentDetailApt.areaName)}</span>
+                  {getProximityHintText(currentDetailApt) && (
+                    <span className="apt-detail-prox-pill">{getProximityHintText(currentDetailApt)}</span>
+                  )}
+                  <span className="apt-detail-status-inline">
+                    <span className={`kin-status-dot ${currentDetailApt.status === "Rented" ? "kin-status-dot--rented" : currentDetailApt.status === "Reserved" ? "kin-status-dot--reserved" : "kin-status-dot--avail"}`} />
+                    <span>
+                      {currentDetailApt.status === "Rented"
+                        ? tx("Đã thuê", "Rented", "已租", "Сдано", "임대완료", "成約済")
+                        : currentDetailApt.status === "Reserved"
+                          ? tx("Đã cọc", "Reserved", "已预订", "Бронь", "예약중", "予約中")
+                          : tx("Đang trống", "Available", "可租", "Свободна", "공실", "空室")}
+                    </span>
+                  </span>
+                </div>
+
+                <h1 className="section-heading-serif apt-detail-h1">
                   {getLocalized(currentDetailApt.title)}
                 </h1>
 
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "0.55rem" }}>
-                  <span
-                    style={{
-                      fontSize: "0.75rem",
-                      fontWeight: 800,
-                      color: "#16191E",
-                      background: "#EFECE4",
-                      borderRadius: "999px",
-                      padding: "3px 10px"
-                    }}
-                  >
-                    {trArea(currentDetailApt.areaName)}
-                  </span>
-                  {getApartmentLandmarks(currentDetailApt).map((slug) => {
-                    const spot = LANDMARK_HOTSPOTS.find((h) => h.slug === slug);
-                    if (!spot) return null;
-                    return (
-                      <span
-                        key={`det-lm-${slug}`}
-                        style={{
-                          fontSize: "0.75rem",
-                          fontWeight: 700,
-                          color: "#8C6229",
-                          background: "rgba(184,137,74,0.13)",
-                          border: "1px solid rgba(184,137,74,0.3)",
-                          borderRadius: "999px",
-                          padding: "3px 10px"
-                        }}
-                      >
-                        {spot.short}
-                      </span>
-                    );
-                  })}
-                  {getProximityHintText(currentDetailApt) && (
-                    <span
-                      style={{
-                        fontSize: "0.75rem",
-                        fontWeight: 700,
-                        color: "#0f766e",
-                        background: "rgba(15,118,110,0.09)",
-                        borderRadius: "999px",
-                        padding: "3px 10px"
-                      }}
-                    >
-                      {getProximityHintText(currentDetailApt)}
-                    </span>
-                  )}
-                </div>
+                {(() => {
+                  const rawNote = String(getLocalized(currentDetailApt.architecturalNotes) || "").trim();
+                  const cleanedNote = rawNote
+                    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, " ")
+                    .replace(/\s+/g, " ")
+                    .trim();
+                  const parts = cleanedNote
+                    .split(/\s*[▪•|]\s*|\n+/)
+                    .map((s) => s.trim())
+                    .filter((s) => s.length > 2);
 
-                {currentDetailApt.address && (
-                  <div style={{ fontSize: "0.88rem", color: "var(--accent-bronze-dark)", fontWeight: 700, marginBottom: "0.65rem", display: "flex", alignItems: "center", flexWrap: "wrap", gap: "6px" }}>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
-                      <IconMapPin size={14} />
-                      <span>{getAptField(currentDetailApt, "address")}</span>
-                    </span>
-                    <span>·</span>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                      <span className={`kin-status-dot ${currentDetailApt.status === "Rented" ? "kin-status-dot--rented" : currentDetailApt.status === "Reserved" ? "kin-status-dot--reserved" : "kin-status-dot--avail"}`} />
-                      <span>
-                        {currentDetailApt.status === "Rented"
-                          ? tx("Đã thuê", "Rented", "已租", "Сдано", "임대완료", "成約済")
-                          : currentDetailApt.status === "Reserved"
-                          ? tx("Đã cọc", "Reserved", "已预订", "Бронь", "예약중", "予約中")
-                          : tx("Đang trống", "Available", "可租", "Свободна", "공실", "空室")}
-                      </span>
-                    </span>
-                  </div>
-                )}
+                  const isHouseOrVilla = currentDetailApt.propertyType === "house" || currentDetailApt.propertyType === "villa";
+                  const specRows: Array<{ label: string; value: string }> = [
+                    {
+                      label: tx("Loại hình", "Property Type", "房源类型", "Тип жилья", "매물 유형", "物件タイプ"),
+                      value: trPropType(currentDetailApt.propertyType)
+                    },
+                    ...(currentDetailApt.floor != null
+                      ? [{
+                          label: isHouseOrVilla
+                            ? tx("Kết cấu", "Levels", "楼层结构", "Этажность", "층수", "階建て")
+                            : tx("Vị trí tầng", "Floor", "所在楼层", "Этаж", "층수", "階数"),
+                          value: isHouseOrVilla
+                            ? `${currentDetailApt.floor} ${tx("tầng", "floors", "层", "эт.", "층", "階建て")}`
+                            : `${tx("Tầng", "Floor", "第", "Этаж", "층", "階")} ${currentDetailApt.floor}`
+                        }]
+                      : []),
+                    ...(currentDetailApt.landAreaM2 != null && currentDetailApt.landAreaM2 > 0
+                      ? [{
+                          label: tx("Diện tích đất", "Land Area", "土地面积", "Участок", "대지 면적", "敷地面積"),
+                          value: `${currentDetailApt.landAreaM2} m²`
+                        }]
+                      : []),
+                    ...(currentDetailApt.minLeaseMonths != null
+                      ? [{
+                          label: tx("Hợp đồng tối thiểu", "Min Lease", "最短租期", "Мин. срок", "최소 계약", "最低契約期間"),
+                          value: `${currentDetailApt.minLeaseMonths} ${tx("tháng", "months", "个月", "мес.", "개월", "ヶ月")}`
+                        }]
+                      : []),
+                    ...(currentDetailApt.depositMonths != null
+                      ? [{
+                          label: tx("Đặt cọc", "Deposit", "押金", "Депозит", "보증금", "敷金"),
+                          value: `${currentDetailApt.depositMonths} ${tx("tháng", "month(s)", "个月", "мес.", "개월", "ヶ月")}`
+                        }]
+                      : []),
+                    ...(currentDetailApt.availableFrom
+                      ? [{
+                          label: tx("Nhận nhà từ", "Available From", "可入住日期", "Доступно с", "입주 가능일", "入居可能日"),
+                          value: new Date(currentDetailApt.availableFrom + "T00:00:00Z").toLocaleDateString(lang, { timeZone: "UTC" })
+                        }]
+                      : []),
+                    ...(currentDetailApt.furnishing
+                      ? [{
+                          label: tx("Nội thất", "Furnishing", "家具配置", "Меблировка", "가구 옵션", "家具・設備"),
+                          value: getAptField(currentDetailApt, "furnishing")
+                        }]
+                      : []),
+                    ...(currentDetailApt.parking
+                      ? [{
+                          label: tx("Chỗ đỗ xe", "Parking", "停车位", "Парковка", "주차", "駐車場"),
+                          value: getAptField(currentDetailApt, "parking")
+                        }]
+                      : []),
+                    ...(currentDetailApt.frontageRoad
+                      ? [{
+                          label: tx("Đường trước nhà", "Road Access", "门前道路", "Подъезд", "도로 폭", "前面道路"),
+                          value: getAptField(currentDetailApt, "frontageRoad")
+                        }]
+                      : []),
+                    ...(currentDetailApt.poolInfo
+                      ? [{
+                          label: tx("Hồ bơi & Sân vườn", "Pool & Garden", "泳池花园", "Бассейн", "수영장", "プール"),
+                          value: getAptField(currentDetailApt, "poolInfo")
+                        }]
+                      : [])
+                  ];
 
-                <p style={{ fontSize: "0.98rem", color: "var(--text-secondary)", lineHeight: 1.72, marginBottom: "1rem" }}>
-                  {getLocalized(currentDetailApt.architecturalNotes)}
-                </p>
+                  const utilityRows: Array<{ label: string; value: string }> = [
+                    ...(currentDetailApt.electricityRate
+                      ? [{
+                          label: tx("Tiền điện", "Electricity", "电费标准", "Электричество", "전기 요금", "電気料金"),
+                          value: getAptField(currentDetailApt, "electricityRate")
+                        }]
+                      : []),
+                    ...(currentDetailApt.waterRate
+                      ? [{
+                          label: tx("Tiền nước", "Water", "水费标准", "Вода", "수도 요금", "水道料金"),
+                          value: getAptField(currentDetailApt, "waterRate")
+                        }]
+                      : []),
+                    ...(currentDetailApt.cleaningService
+                      ? [{
+                          label: tx("Dọn phòng", "Housekeeping", "保洁服务", "Уборка", "청소 서비스", "清掃サービス"),
+                          value: getAptField(currentDetailApt, "cleaningService")
+                        }]
+                      : []),
+                    ...(currentDetailApt.managementFee
+                      ? [{
+                          label: tx("Phí quản lý", "Mgmt Fee", "物业费", "Управление", "관리비", "管理費"),
+                          value: getAptField(currentDetailApt, "managementFee")
+                        }]
+                      : []),
+                    ...(currentDetailApt.remoteWorkSetup
+                      ? [{
+                          label: tx("Góc làm việc", "Workspace", "办公与网络", "Рабочее место", "업무 공간", "ワークスペース"),
+                          value: getAptField(currentDetailApt, "remoteWorkSetup")
+                        }]
+                      : []),
+                    ...(currentDetailApt.petPolicy
+                      ? [{
+                          label: tx("Thú cưng", "Pet Policy", "宠物政策", "Питомцы", "반려동물", "ペット可否"),
+                          value: getAptField(currentDetailApt, "petPolicy")
+                        }]
+                      : [])
+                  ];
 
-                <div className="apt-compact-info-pills">
-                  {currentDetailApt.isPinned && currentDetailApt.status !== "Rented" && (
-                    <span className="apt-compact-info-pill" style={{ background: "rgba(184, 137, 74, 0.14)", color: "#8C6229", borderColor: "rgba(184, 137, 74, 0.35)", fontWeight: 700 }}>
-                      ★ {tx("BĐS Ưu tiên Nổi bật", "Featured Priority Listing", "置顶精选房源", "Приоритетный объект", "우선 추천 매물", "優先おすすめ物件")}
-                    </span>
-                  )}
-                  {currentDetailApt.availableFrom && <span className="apt-compact-info-pill">
-                    {tx("Có thể vào từ", "Available from", "可入住日期", "Доступно с", "입주 가능일", "入居可能日")}{" "}
-                    {new Date(currentDetailApt.availableFrom + "T00:00:00Z").toLocaleDateString(lang, { timeZone: "UTC" })}
-                  </span>}
-                  {currentDetailApt.floor != null && <span className="apt-compact-info-pill">
-                    {currentDetailApt.propertyType === "house" || currentDetailApt.propertyType === "villa"
-                      ? `${currentDetailApt.floor} ${tx("tầng", "floors", "层", "эт.", "층 건물", "階建て")}`
-                      : `${tx("Tầng", "Floor", "楼层", "Этаж", "층", "階")} ${currentDetailApt.floor}`}
-                  </span>}
-                  {currentDetailApt.landAreaM2 != null && currentDetailApt.landAreaM2 > 0 && (
-                    <span className="apt-compact-info-pill">
-                      {tx("DT đất", "Land", "土地", "Участок", "대지", "敷地")} {currentDetailApt.landAreaM2} m²
-                    </span>
-                  )}
-                  <span className="apt-compact-info-pill">
-                    {renderPropTypeIcon(currentDetailApt.propertyType, 14)}
-                    <span>{trPropType(currentDetailApt.propertyType)}</span>
-                  </span>
-                  {currentDetailApt.frontageRoad && (
-                    <span className="apt-compact-info-pill">{getAptField(currentDetailApt, "frontageRoad")}</span>
-                  )}
-                  {currentDetailApt.poolInfo && (
-                    <span className="apt-compact-info-pill">{getAptField(currentDetailApt, "poolInfo")}</span>
-                  )}
-                  {currentDetailApt.furnishing && (
-                    <span className="apt-compact-info-pill">{getAptField(currentDetailApt, "furnishing")}</span>
-                  )}
-                  {currentDetailApt.cleaningService && (
-                    <span className="apt-compact-info-pill">{getAptField(currentDetailApt, "cleaningService")}</span>
-                  )}
-                  {currentDetailApt.managementFee && (
-                    <span className="apt-compact-info-pill">{tx("Phí QL:", "Mgmt:", "物业费:", "УК:", "관리비:", "管理費:")} {getAptField(currentDetailApt, "managementFee")}</span>
-                  )}
-                  {currentDetailApt.parking && (
-                    <span className="apt-compact-info-pill">{getAptField(currentDetailApt, "parking")}</span>
-                  )}
-                  {currentDetailApt.electricityRate && <span className="apt-compact-info-pill">
-                    {getAptField(currentDetailApt, "electricityRate")}
-                  </span>}
-                  {currentDetailApt.waterRate && <span className="apt-compact-info-pill">
-                    {getAptField(currentDetailApt, "waterRate")}
-                  </span>}
-                  {currentDetailApt.remoteWorkSetup && <span className="apt-compact-info-pill">
-                    {getAptField(currentDetailApt, "remoteWorkSetup")}
-                  </span>}
-                  {currentDetailApt.petPolicy && <span className="apt-compact-info-pill">
-                    {getAptField(currentDetailApt, "petPolicy")}
-                  </span>}
-                  {currentDetailApt.minLeaseMonths != null && <span className="apt-compact-info-pill">
-                    {tx("Từ", "Min", "起租", "От", "최소", "最低")} {currentDetailApt.minLeaseMonths} {tx("tháng", "months", "个月", "мес", "개월", "ヶ月")}
-                  </span>}
-                  {currentDetailApt.depositMonths != null && <span className="apt-compact-info-pill">
-                    {tx("Cọc", "Deposit", "押金", "Депозит", "보증금", "敷金")} {currentDetailApt.depositMonths} {tx("tháng", "mo", "个月", "мес", "개월", "ヶ月")}
-                  </span>}
-                  {getAptTags(currentDetailApt).map((tTag) => (
-                    <span key={tTag} className="apt-compact-info-pill">
-                      {tTag}
-                    </span>
-                  ))}
-                </div>
+                  // Deduplicate amenity tags already covered in spec/utility values
+                  const coveredText = [...specRows, ...utilityRows]
+                    .map((r) => r.value.toLowerCase())
+                    .join(" ");
+                  const rawTags = getAptTags(currentDetailApt);
+                  const cleanAmenities = rawTags.filter((tagItem) => {
+                    const norm = tagItem.toLowerCase().trim();
+                    if (!norm) return false;
+                    if (coveredText.includes(norm)) return false;
+                    if (/washer|máy giặt/i.test(norm) && /washer|máy giặt/i.test(coveredText)) return false;
+                    if (/cleaning|dọn phòng/i.test(norm) && /cleaning|dọn phòng/i.test(coveredText)) return false;
+                    return true;
+                  });
+
+                  return (
+                    <>
+                      {/* Clean Formatted Overview Card */}
+                      {parts.length > 0 && (
+                        <section className="apt-detail-section-card">
+                          <div className="apt-detail-section-head">
+                            <span>{tx("Tổng quan căn hộ", "Residence Overview", "房源概况", "Описание объекта", "매물 소개", "物件概要")}</span>
+                            {currentDetailApt.isPinned && currentDetailApt.status !== "Rented" && (
+                              <span className="apt-detail-featured-chip">★ {tx("Nổi bật", "Featured", "精选", "Топ", "추천", "注目")}</span>
+                            )}
+                          </div>
+                          {parts.length === 1 ? (
+                            <p className="apt-detail-overview-p">{parts[0]}</p>
+                          ) : (
+                            <ul className="apt-detail-overview-list">
+                              {parts.map((line, i) => (
+                                <li key={`ov-${i}`}>{line}</li>
+                              ))}
+                            </ul>
+                          )}
+                        </section>
+                      )}
+
+                      {/* Structured 2-Column Architectural Spec Ledger */}
+                      {specRows.length > 0 && (
+                        <section className="apt-detail-section-card">
+                          <div className="apt-detail-section-head">
+                            <span>{tx("Thông số & Hợp đồng", "Specifications & Lease", "参数与租约条件", "Характеристики и аренда", "매물 정보 및 계약 조건", "基本情報・契約条件")}</span>
+                          </div>
+                          <div className="apt-detail-ledger-grid">
+                            {specRows.map((row) => (
+                              <div key={row.label} className="apt-detail-ledger-cell">
+                                <span className="apt-detail-ledger-label">{row.label}</span>
+                                <strong className="apt-detail-ledger-value">{row.value}</strong>
+                              </div>
+                            ))}
+                          </div>
+                        </section>
+                      )}
+
+                      {/* Utilities & Services Ledger */}
+                      {utilityRows.length > 0 && (
+                        <section className="apt-detail-section-card">
+                          <div className="apt-detail-section-head">
+                            <span>{tx("Chi phí & Dịch vụ", "Utilities & Policies", "费用与服务", "Коммунальные услуги и правила", "공과금 및 생활 서비스", "光熱費・サービス")}</span>
+                          </div>
+                          <div className="apt-detail-ledger-grid">
+                            {utilityRows.map((row) => (
+                              <div key={row.label} className="apt-detail-ledger-cell">
+                                <span className="apt-detail-ledger-label">{row.label}</span>
+                                <strong className="apt-detail-ledger-value">{row.value}</strong>
+                              </div>
+                            ))}
+                          </div>
+                        </section>
+                      )}
+
+                      {/* Calm 2-Column Airbnb-Style Amenities Checklist (Zero Duplicate Pill Soup) */}
+                      {cleanAmenities.length > 0 && (
+                        <section className="apt-detail-section-card">
+                          <div className="apt-detail-section-head">
+                            <span>{tx("Tiện ích nổi bật", "Included Amenities", "配套设施亮点", "Удобства и преимущества", "주요 편의시설", "主な設備・特徴")}</span>
+                          </div>
+                          <div className="apt-detail-amenities-grid">
+                            {cleanAmenities.map((item) => (
+                              <div key={item} className="apt-detail-amenity-item">
+                                <span className="apt-detail-amenity-check" aria-hidden="true">
+                                  <IconCheck size={13} />
+                                </span>
+                                <span>{item}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </section>
+                      )}
+                    </>
+                  );
+                })()}
 
                 {/* Inline Multilingual Tourist Map + 1-Tap Google Maps Directions */}
                 <div
@@ -7448,7 +7600,7 @@ export const App: React.FC = () => {
               )}
               <div>
                 <label className="kin-booking-field-label" htmlFor="kin-inquiry-contact">
-                  <span>{tx("Zalo, WhatsApp, Telegram hoặc WeChat", "Zalo, WhatsApp, Telegram or WeChat", "Zalo、WhatsApp、Telegram 或 微信", "Zalo, WhatsApp, Telegram или WeChat", "Zalo, WhatsApp, Telegram 또는 WeChat", "Zalo、WhatsApp、Telegram または WeChat")}</span>
+                  <span>{tx("Số Zalo hoặc Số điện thoại", "WhatsApp or Telegram", "WhatsApp、Telegram 或 微信", "Telegram или WhatsApp", "WhatsApp, Telegram 또는 전화번호", "WhatsApp・Telegram・電話番号")}</span>
                 </label>
                 <input
                   type="text"
@@ -7725,45 +7877,54 @@ export const App: React.FC = () => {
           </p>
 
           <div className="kin-contact-sheet-grid">
-            <a href="https://zalo.me/0389711601" target="_blank" rel="noreferrer" className="kin-contact-sheet-row" onClick={() => setContactSheetOpen(false)}>
-              <span className="contact-circle zalo">Zalo</span>
-              <div className="kin-contact-sheet-row__text">
-                <strong>Zalo — 0389 711 601</strong>
-                <span>{tx("Phản hồi nhanh nhất tại Việt Nam", "Fastest reply in Vietnam")}</span>
-              </div>
-              <IconArrowUpRight size={16} />
-            </a>
-
-            <a href="https://wa.me/84389711601" target="_blank" rel="noreferrer" className="kin-contact-sheet-row" onClick={() => setContactSheetOpen(false)}>
-              <span className="contact-circle whatsapp">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
-                </svg>
-              </span>
-              <div className="kin-contact-sheet-row__text">
-                <strong>WhatsApp — +84 389 711 601</strong>
-                <span>{tx("Khách quốc tế · Video call 4K", "International clients · 4K video tour")}</span>
-              </div>
-              <IconArrowUpRight size={16} />
-            </a>
-
-            <a href="https://t.me/KIN_Estates" target="_blank" rel="noreferrer" className="kin-contact-sheet-row" onClick={() => setContactSheetOpen(false)}>
-              <span className="contact-circle telegram">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="22" y1="2" x2="11" y2="13" />
-                  <polygon points="22 2 15 22 11 13 2 9 22 2" />
-                </svg>
-              </span>
-              <div className="kin-contact-sheet-row__text">
-                <strong>Telegram — @KIN_Estates</strong>
-                <span>{tx("Gửi giỏ hàng & video căn hộ gốc", "Original videos & off-market catalog")}</span>
-              </div>
-              <IconArrowUpRight size={16} />
-            </a>
+            {(() => {
+              const zaloRow = (
+                <a key="cs-zalo" href="https://zalo.me/0389711601" target="_blank" rel="noreferrer" className={`kin-contact-sheet-row ${lang === "vi" ? "is-featured" : ""}`} onClick={() => setContactSheetOpen(false)}>
+                  <span className="contact-circle zalo">Zalo</span>
+                  <div className="kin-contact-sheet-row__text">
+                    <strong>Zalo — 0389 711 601</strong>
+                    <span>{tx("Phổ biến nhất tại Việt Nam · Phản hồi 5 phút", "Vietnam's #1 messenger")}</span>
+                  </div>
+                  <IconArrowUpRight size={16} />
+                </a>
+              );
+              const waRow = (
+                <a key="cs-wa" href="https://wa.me/84389711601" target="_blank" rel="noreferrer" className={`kin-contact-sheet-row ${lang !== "vi" && lang !== "ru" ? "is-featured" : ""}`} onClick={() => setContactSheetOpen(false)}>
+                  <span className="contact-circle whatsapp">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+                    </svg>
+                  </span>
+                  <div className="kin-contact-sheet-row__text">
+                    <strong>WhatsApp — +84 389 711 601</strong>
+                    <span>{tx("Hỗ trợ khách quốc tế · Gọi Video 4K", "Fastest reply · Live 4K video tours", "最快捷回复 · 4K视频看房", "Быстрый ответ и видеопоказ 4K", "가장 빠른 응답 · 4K 실시간 영상 투어", "最速返信・4Kビデオ内覧対応")}</span>
+                  </div>
+                  <IconArrowUpRight size={16} />
+                </a>
+              );
+              const tgRow = (
+                <a key="cs-tg" href="https://t.me/KIN_Estates" target="_blank" rel="noreferrer" className={`kin-contact-sheet-row ${lang === "ru" ? "is-featured" : ""}`} onClick={() => setContactSheetOpen(false)}>
+                  <span className="contact-circle telegram">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="22" y1="2" x2="11" y2="13" />
+                      <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                    </svg>
+                  </span>
+                  <div className="kin-contact-sheet-row__text">
+                    <strong>Telegram — @KIN_Estates</strong>
+                    <span>{tx("Gửi giỏ hàng & video căn hộ gốc", "Original HD videos & off-market listings", "发送高清原版视频与最新空房", "Самый быстрый способ · Оригинальные видео и каталог", "원본 HD 영상 및 최신 매물 안내", "オリジナル動画・最新空室リスト送付")}</span>
+                  </div>
+                  <IconArrowUpRight size={16} />
+                </a>
+              );
+              if (lang === "vi") return [zaloRow, waRow, tgRow];
+              if (lang === "ru") return [tgRow, waRow];
+              return [waRow, tgRow];
+            })()}
 
             <div className="kin-contact-sheet-actions">
               <a href="tel:+84389711601" className="btn-luxe btn-luxe--navy" style={{ flex: 1, textDecoration: "none", justifyContent: "center" }}>
-                <span>{tx("Gọi 0389 711 601", "Call +84 389 711 601")}</span>
+                <span>{tx("Gọi 0389 711 601", "Call +84 389 711 601", "拨打 +84 389 711 601", "Позвонить +84 389 711 601", "전화 +84 389 711 601", "電話 +84 389 711 601")}</span>
               </a>
               <button
                 type="button"
@@ -7774,7 +7935,7 @@ export const App: React.FC = () => {
                   window.setTimeout(() => setCopiedHotline(false), 1800);
                 }}
               >
-                <span>{copiedHotline ? tx("Đã chép ✓", "Copied ✓") : tx("Sao chép số", "Copy number")}</span>
+                <span>{copiedHotline ? tx("Đã chép ✓", "Copied ✓", "已复制 ✓", "Скопировано ✓", "복사됨 ✓", "コピー済 ✓") : tx("Sao chép số", "Copy number", "复制号码", "Копировать", "번호 복사", "番号コピー")}</span>
               </button>
             </div>
           </div>
@@ -7930,16 +8091,78 @@ export const App: React.FC = () => {
             <span>{trArea(currentDetailApt.areaName)}</span>
           </div>
           <div className="kin-mobile-detail-dock__actions">
-            <a
-              href="https://zalo.me/0389711601"
-              target="_blank"
-              rel="noreferrer"
-              className="kin-mobile-dock-zalo"
-              aria-label="Zalo"
-              onClick={() => trackDirectContact("Zalo", currentDetailApt)}
-            >
-              Zalo
-            </a>
+            {lang === "vi" ? (
+              <a
+                href="https://zalo.me/0389711601"
+                target="_blank"
+                rel="noreferrer"
+                className="kin-mobile-dock-zalo"
+                aria-label="Zalo"
+                onClick={() => trackDirectContact("Zalo", currentDetailApt)}
+              >
+                Zalo
+              </a>
+            ) : lang === "ru" ? (
+              <>
+                <a
+                  href="https://t.me/KIN_Estates"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="kin-mobile-dock-icon kin-mobile-dock-tg"
+                  aria-label="Telegram"
+                  title="Telegram @KIN_Estates"
+                  onClick={() => trackDirectContact("Telegram", currentDetailApt)}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="22" y1="2" x2="11" y2="13" />
+                    <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                  </svg>
+                </a>
+                <a
+                  href="https://wa.me/84389711601"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="kin-mobile-dock-icon kin-mobile-dock-wa"
+                  aria-label="WhatsApp"
+                  title="WhatsApp"
+                  onClick={() => trackDirectContact("WhatsApp", currentDetailApt)}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+                  </svg>
+                </a>
+              </>
+            ) : (
+              <>
+                <a
+                  href="https://wa.me/84389711601"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="kin-mobile-dock-icon kin-mobile-dock-wa"
+                  aria-label="WhatsApp"
+                  title="WhatsApp"
+                  onClick={() => trackDirectContact("WhatsApp", currentDetailApt)}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+                  </svg>
+                </a>
+                <a
+                  href="https://t.me/KIN_Estates"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="kin-mobile-dock-icon kin-mobile-dock-tg"
+                  aria-label="Telegram"
+                  title="Telegram @KIN_Estates"
+                  onClick={() => trackDirectContact("Telegram", currentDetailApt)}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="22" y1="2" x2="11" y2="13" />
+                    <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                  </svg>
+                </a>
+              </>
+            )}
             <button
               type="button"
               className="kin-mobile-dock-cta"
