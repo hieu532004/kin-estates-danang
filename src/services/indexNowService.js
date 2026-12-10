@@ -1,4 +1,5 @@
 const { DANANG_SEO_AREAS, DANANG_SEO_BUILDINGS, PROPERTY_TYPE_LANDINGS, SEO_GUIDE_ARTICLES, NON_DEFAULT_LANGS } = require("./seoData");
+const { filterApartmentsForPropLanding } = require("./seoService");
 
 const DEFAULT_ORIGIN = "https://www.kinestatesdanang.com";
 const INDEXNOW_KEY = process.env.INDEXNOW_KEY || "a8f4c291e7b04d6392c5f18e7a3b40d9";
@@ -28,7 +29,8 @@ const CORE_DISTRICT_AND_HOTSPOT_SLUGS = new Set([
   "hoa-xuan",
   "an-thuong",
   "bien-my-khe",
-  "ven-song-han"
+  "ven-song-han",
+  "my-an"
 ]);
 
 const CORE_PILLAR_GUIDE_SLUGS = new Set([
@@ -59,15 +61,21 @@ function buildCoreSeoUrlList(apartments = [], origin = getEffectiveOrigin()) {
     urls.add(`${origin}/${lang}/apartments`);
   }
   for (const prop of PROPERTY_TYPE_LANDINGS) {
-    if (prop.filter?.propertyType) {
-      const hasMatch = (apartments || []).some((a) => a?.isVisible !== false && a?.status !== "Hidden" && (a.propertyType || "condo") === prop.filter.propertyType);
-      if (!hasMatch) continue;
+    if (prop.filter) {
+      const matched = filterApartmentsForPropLanding(apartments, prop);
+      if (!matched.length) continue;
     }
     urls.add(`${origin}/property/${prop.slug}`);
+    for (const lang of NON_DEFAULT_LANGS) {
+      urls.add(`${origin}/${lang}/property/${prop.slug}`);
+    }
   }
   for (const area of DANANG_SEO_AREAS) {
     if (!CORE_DISTRICT_AND_HOTSPOT_SLUGS.has(area.slug)) continue;
     urls.add(`${origin}/areas/${area.slug}`);
+    for (const lang of NON_DEFAULT_LANGS) {
+      urls.add(`${origin}/${lang}/areas/${area.slug}`);
+    }
   }
   for (const bldg of DANANG_SEO_BUILDINGS || []) {
     const needle = String(bldg.keywordMatch || "").toLowerCase();

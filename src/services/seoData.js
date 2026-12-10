@@ -317,12 +317,12 @@ const PROPERTY_TYPE_LANDINGS = [
     slug: "1-phong-ngu",
     filter: { bedrooms: "1" },
     titles: {
-      vi: "Thuê Căn Hộ 1 Phòng Ngủ Đà Nẵng Dài Hạn | KIN Estates 2026",
-      en: "1-Bedroom Apartments for Rent in Da Nang | KIN Estates 2026",
-      zh: "岘港一居室 (1BR) 长租公寓出租 — 拎包入住 | KIN Estates",
-      ru: "Аренда 1-Комнатных Квартир в Дананге | KIN Estates 2026",
-      ko: "다낭 1베드룸 (1룸) 장기 임대 아파트 월세 | KIN Estates",
-      ja: "ダナン 1LDK・1ベッドルーム長期賃貸アパート | KIN Estates"
+      vi: "Thuê Căn Hộ 1 Phòng Ngủ Đà Nẵng Dài Hạn & Theo Tháng | KIN Estates",
+      en: "1-Bedroom Apartments for Rent in Da Nang (Monthly) | KIN Estates",
+      zh: "岘港一居室·一室一厅公寓出租（拎包入住 · 峴港一房一廳）| KIN Estates",
+      ru: "Снять 1-Комнатную Квартиру в Дананге с Мебелью | KIN Estates",
+      ko: "다낭 원룸·1베드룸 아파트 월세 & 한달살기 | KIN Estates",
+      ja: "ダナン 1ベッドルーム・1LDK賃貸アパート（家具付き）| KIN Estates"
     },
     descriptions: {
       vi: "Tổng hợp căn hộ 1 phòng ngủ (1PN) cho thuê dài hạn tại Đà Nẵng: phòng khách riêng, bếp nấu, máy giặt, điện EVN ✓ Mỹ Khê, An Thượng, The Filmore, The Panoma →",
@@ -349,12 +349,12 @@ const PROPERTY_TYPE_LANDINGS = [
     slug: "2-phong-ngu",
     filter: { bedrooms: "2" },
     titles: {
-      vi: "Thuê Căn Hộ 2 Phòng Ngủ Đà Nẵng Cao Cấp | KIN Estates 2026",
-      en: "2-Bedroom Apartments & Condos in Da Nang | KIN Estates 2026",
-      zh: "岘港两居室 (2BR) 高端海景江景公寓长租 | KIN Estates",
-      ru: "Аренда 2-Комнатных Квартир в Дананге | KIN Estates 2026",
-      ko: "다낭 2베드룸 고급 아파트 장기 임대 월세 | KIN Estates 2026",
-      ja: "ダナン 2LDK・2ベッドルーム高級賃貸マンション | KIN Estates"
+      vi: "Thuê Căn Hộ 2 Phòng Ngủ Đà Nẵng Gần Biển & Sông Hàn | KIN Estates",
+      en: "2-Bedroom Apartments & Condos for Rent in Da Nang | KIN Estates",
+      zh: "岘港两居室·两室一厅海景公寓出租（峴港兩房一廳）| KIN Estates",
+      ru: "Снять 2-Комнатную Квартиру в Дананге у Моря | KIN Estates",
+      ko: "다낭 투룸·2베드룸 아파트 월세 & 가족 한달살기 | KIN Estates",
+      ja: "ダナン 2ベッドルーム・2LDK賃貸マンション（海沿い・市内）| KIN Estates"
     },
     descriptions: {
       vi: "Cho thuê chung cư 2 phòng ngủ (2PN) Đà Nẵng tại The Filmore, The Panoma, Hiyori, Monarchy, Azura ✓ View sông Hàn & biển Mỹ Khê ✓ Giá trực tiếp chủ nhà →",
@@ -382,11 +382,11 @@ const PROPERTY_TYPE_LANDINGS = [
     filter: { bedrooms: "3" },
     titles: {
       vi: "Thuê Căn Hộ 3 Phòng Ngủ Đà Nẵng Dài Hạn Giá Chủ Nhà | KIN Estates",
-      en: "3-Bedroom Family Apartments & Condos Da Nang | KIN Estates",
-      zh: "岘港三居室 (3BR) 家庭宽敞江景公寓长租 | KIN Estates",
-      ru: "Аренда 3-Комнатных Квартир в Дананге | KIN Estates",
-      ko: "다낭 3베드룸 가족형 대형 아파트 장기 임대 | KIN Estates",
-      ja: "ダナン 3LDK・ファミリー向け大型賃貸マンション | KIN Estates"
+      en: "3-Bedroom Family Apartments & Condos for Rent Da Nang | KIN Estates",
+      zh: "岘港三居室·三室一厅家庭宽敞公寓出租（峴港三房公寓）| KIN Estates",
+      ru: "Снять 3-Комнатную Квартиру в Дананге для Семьи | KIN Estates",
+      ko: "다낭 쓰리룸·3베드룸 가족형 대형 아파트 월세 | KIN Estates",
+      ja: "ダナン 3ベッドルーム・3LDKファミリー向け賃貸マンション | KIN Estates"
     },
     descriptions: {
       vi: "Thuê căn hộ 3 phòng ngủ Đà Nẵng (95–160m²) và nhà nguyên căn 3PN cho gia đình, chuyên gia ✓ Hồ bơi, gần biển Mỹ Khê, Sơn Trà, Hải Châu, Ngũ Hành Sơn ✓ Giá chủ nhà →",
@@ -663,6 +663,134 @@ const PROPERTY_TYPE_LANDINGS = [
       ru: "Услуги для собственников недвижимости в Дананге",
       ko: "다낭 부동산 임대 · 매매 위탁 센터",
       ja: "ダナン不動産 賃貸・売却オーナー様窓口"
+    }
+  },
+  {
+    slug: "can-ho-gia-re",
+    filter: { maxPriceUsd: 650 },
+    titles: {
+      vi: "Thuê Căn Hộ & Chung Cư Giá Rẻ Đà Nẵng Chính Chủ | KIN Estates",
+      en: "Cheap & Affordable Apartments for Rent in Da Nang | KIN Estates",
+      zh: "岘港便宜公寓与高性价比租房（房东直租 · 峴港平價租屋）| KIN Estates",
+      ru: "Недорогие Квартиры в Дананге — Снять Без Посредников | KIN Estates",
+      ko: "다낭 저렴한 아파트·가성비 월세 (집주인 직거래) | KIN Estates",
+      ja: "ダナン 格安アパート・安い賃貸物件（家具付き・長期）| KIN Estates"
+    },
+    descriptions: {
+      vi: "Tổng hợp căn hộ giá rẻ, studio, căn hộ mini và chung cư giá tốt dưới 15 triệu/tháng tại Đà Nẵng ✓ Đầy đủ nội thất, giá trực tiếp chủ nhà, điện EVN →",
+      en: "Browse affordable, budget-friendly furnished apartments & studios in Da Nang under $650/month ✓ Direct owner rates, fast Wi-Fi & transparent utility bills →",
+      zh: "精选越南岘港高性价比平价公寓与单间套房（月租 $650 以下），拎包入住、房东直租、电费透明 ✓ 峴港便宜租屋首選 →",
+      ru: "Снять недорогую квартиру или студию в Дананге с мебелью и быстрым Wi-Fi ✓ Прямые цены от владельцев без скрытых наценок →",
+      ko: "다낭 월세 부담 없는 저렴한 가성비 풀옵션 아파트·원룸·스튜디오 엄선 ✓ 집주인 직거래 정찰가 · 미케비치·안트엉·선짜 →",
+      ja: "ダナンの格安・高コスパ家具付きアパート＆ワンルーム長期賃貸 ✓ オーナー直接価格・高速Wi-Fi完備 →"
+    },
+    keywords: {
+      vi: "thuê căn hộ giá rẻ Đà Nẵng, thuê chung cư giá rẻ Đà Nẵng, thuê nhà giá rẻ Đà Nẵng, thuê căn hộ Đà Nẵng dưới 10 triệu, thuê căn hộ chính chủ Đà Nẵng",
+      en: "cheap apartments Da Nang, affordable apartments for rent Da Nang, budget apartment rental Da Nang"
+    },
+    h1: {
+      vi: "Thuê Căn Hộ & Chung Cư Giá Rẻ Đà Nẵng — Đầy đủ nội thất, giá chính chủ",
+      en: "Cheap & Affordable Furnished Apartments for Rent in Da Nang",
+      zh: "岘港便宜公寓与高性价比长租精选（峴港平價租屋）",
+      ru: "Недорогие квартиры в аренду в Дананге — цены от владельцев",
+      ko: "다낭 저렴한 아파트 · 가성비 월세 매물 (풀옵션)",
+      ja: "ダナン 格安アパート・安い賃貸マンション特集"
+    }
+  },
+  {
+    slug: "can-ho-theo-thang",
+    filter: { monthly: true },
+    titles: {
+      vi: "Thuê Căn Hộ Theo Tháng, Ngắn & Dài Hạn Đà Nẵng | KIN Estates",
+      en: "Monthly & Long-Term Furnished Apartments Da Nang | KIN Estates",
+      zh: "岘港月租公寓·长租短租·拎包入住（峴港月租套房）| KIN Estates",
+      ru: "Снять Квартиру в Дананге на Месяц и Долгосрочно | KIN Estates",
+      ko: "다낭 한달살기 숙소·아파트 & 장기 월세 (풀옵션) | KIN Estates",
+      ja: "ダナン マンスリーアパート・1ヶ月滞在＆長期賃貸 | KIN Estates"
+    },
+    descriptions: {
+      vi: "Thuê căn hộ theo tháng (3–12+ tháng) đầy đủ nội thất, dọn vào ở ngay tại Mỹ Khê, An Thượng, Mỹ An, Sơn Trà, Hải Châu ✓ Hợp đồng minh bạch, hỗ trợ tạm trú NA17 →",
+      en: "Flexible monthly and long-term furnished apartments in Da Nang for digital nomads, expats & families ✓ High-speed fiber Wi-Fi, near My Khe Beach & An Thuong →",
+      zh: "越南岘港灵活月租与长租精装公寓，拎包入住、配光纤Wi-Fi与厨房洗衣机，适合数字游民与长期旅居 ✓ 峴港月租公寓推薦 →",
+      ru: "Квартиры в аренду в Дананге на месяц и длительный срок с полной мебелью и быстрым интернетом для удалённой работы и семей →",
+      ko: "다낭 한달살기 및 3~12개월 장기 체류용 풀옵션 아파트·스튜디오·풀빌라 ✓ 미케비치·안트엉·한강뷰 ✓ 공안 거주등록(NA17) 지원 →",
+      ja: "ダナン1ヶ月滞在・マンスリーアパートから長期移住向け家具家電付き賃貸物件まで厳選 ✓ 日本人・ノマド向け安心サポート →"
+    },
+    keywords: {
+      vi: "thuê căn hộ theo tháng Đà Nẵng, thuê căn hộ ngắn hạn Đà Nẵng, thuê căn hộ dài hạn Đà Nẵng, thuê căn hộ đầy đủ nội thất Đà Nẵng",
+      en: "monthly apartment rental Da Nang, long term rental Da Nang, short term rental Da Nang, digital nomad apartments Da Nang"
+    },
+    h1: {
+      vi: "Thuê Căn Hộ Theo Tháng & Dài Hạn Tại Đà Nẵng — Đầy Đủ Nội Thất Vào Ở Ngay",
+      en: "Monthly & Long-Term Furnished Apartments for Rent in Da Nang",
+      zh: "岘港月租与长租精装公寓 — 拎包入住（峴港月租・長租）",
+      ru: "Аренда квартир в Дананге на месяц и длительный срок",
+      ko: "다낭 한달살기 숙소 · 풀옵션 월세 아파트 모음",
+      ja: "ダナン マンスリーアパート・1ヶ月〜長期滞在賃貸"
+    }
+  },
+  {
+    slug: "can-ho-co-ho-boi",
+    filter: { tag: "Hồ bơi" },
+    titles: {
+      vi: "Thuê Căn Hộ & Biệt Thự Có Hồ Bơi Đà Nẵng | KIN Estates",
+      en: "Apartments & Villas with Swimming Pool in Da Nang | KIN Estates",
+      zh: "岘港带泳池公寓与海景泳池别墅出租（峴港泳池公寓）| KIN Estates",
+      ru: "Квартиры и Виллы с Бассейном в Дананге | KIN Estates",
+      ko: "다낭 수영장 있는 아파트 & 풀빌라 월세 | KIN Estates",
+      ja: "ダナン プール付きアパート・ヴィラ賃貸（家具付き）| KIN Estates"
+    },
+    descriptions: {
+      vi: "Danh sách căn hộ chung cư, căn hộ dịch vụ và biệt thự có hồ bơi đẹp tại Đà Nẵng (gần biển Mỹ Khê, An Thượng, Sơn Trà, Hải Châu) ✓ Ảnh thật 100%, giá chủ nhà →",
+      en: "Verified apartments, modern condos & private villas with rooftop or saltwater swimming pools in Da Nang ✓ Near My Khe Beach, An Thuong & Son Tra →",
+      zh: "精选岘港带屋顶无边泳池或私家泳池的公寓与独栋别墅（美溪海滩、安上区、山茶），100% 实拍房源 ✓ 峴港泳池公寓推薦 →",
+      ru: "Проверенные квартиры и виллы с бассейном в Дананге рядом с пляжем Ми Кхе, в Ан Тхыонг и Шонча ✓ Реальные фото и цены от владельцев →",
+      ko: "미케비치·안트엉·선짜·하이쩌우 인피니티 풀 & 수영장 있는 다낭 아파트·풀빌라 실매물 ✓ 100% 실사 사진 →",
+      ja: "ミーケービーチ・アントゥオン・ソンチャのプール付きアパート＆ヴィラ賃貸 ✓ 現地実写・オーナー直接価格 →"
+    },
+    keywords: {
+      vi: "thuê căn hộ có hồ bơi Đà Nẵng, căn hộ hồ bơi vô cực Đà Nẵng, thuê biệt thự hồ bơi Đà Nẵng",
+      en: "apartment with pool Da Nang, condo with swimming pool Da Nang, pool villa Da Nang"
+    },
+    h1: {
+      vi: "Thuê Căn Hộ & Biệt Thự Có Hồ Bơi Tại Đà Nẵng — Gần Biển & Trung Tâm",
+      en: "Apartments, Condos & Villas with Swimming Pool in Da Nang",
+      zh: "岘港带泳池公寓与独栋泳池别墅精选（峴港泳池公寓）",
+      ru: "Квартиры и виллы с бассейном в Дананге",
+      ko: "다낭 수영장 있는 아파트 & 프라이빗 풀빌라",
+      ja: "ダナン プール付き賃貸アパート＆ヴィラ"
+    }
+  },
+  {
+    slug: "4-phong-ngu",
+    filter: { bedrooms: "4" },
+    titles: {
+      vi: "Thuê Căn Hộ, Nhà & Biệt Thự 4 Phòng Ngủ Đà Nẵng | KIN Estates",
+      en: "4-Bedroom Houses, Villas & Apartments in Da Nang | KIN Estates",
+      zh: "岘港四居室别墅与大型整栋住宅出租（峴港四房）| KIN Estates",
+      ru: "Дома, Виллы и Квартиры с 4 Спальнями в Дананге | KIN Estates",
+      ko: "다낭 4베드룸 대형 아파트·단독주택·풀빌라 임대 | KIN Estates",
+      ja: "ダナン 4ベッドルーム一軒家・ヴィラ・大型賃貸 | KIN Estates"
+    },
+    descriptions: {
+      vi: "Cho thuê nhà nguyên căn, biệt thự hồ bơi và căn hộ 4 phòng ngủ rộng rãi tại Đà Nẵng cho đại gia đình, nhóm chuyên gia hoặc làm văn phòng kết hợp ở ✓ Giá chủ nhà →",
+      en: "Spacious 4-bedroom whole houses, private pool villas & large residences for rent in Da Nang — ideal for large families, executive teams & home-offices →",
+      zh: "岘港宽敞四居室独栋住宅、私家泳池别墅与大平层长租，适合大家庭、企业团队或居家办公 →",
+      ru: "Просторные дома, виллы с бассейном и большие квартиры с 4 спальнями в Дананге для больших семей и компаний →",
+      ko: "대가족·주재원·홈오피스에 최적인 다낭 4베드룸 대형 단독주택 및 풀빌라 장기 임대 매물 →",
+      ja: "ご家族・法人駐在・ホームオフィスに最適なダナンの広々4ベッドルーム一軒家＆ヴィラ賃貸 →"
+    },
+    keywords: {
+      vi: "thuê căn hộ 4 phòng ngủ Đà Nẵng, thuê nhà 4 phòng ngủ Đà Nẵng, thuê biệt thự 4 phòng ngủ Đà Nẵng",
+      en: "4 bedroom apartment Da Nang, 4 bedroom villa house for rent Da Nang"
+    },
+    h1: {
+      vi: "Thuê Nhà Nguyên Căn, Biệt Thự & Căn Hộ 4 Phòng Ngủ Tại Đà Nẵng",
+      en: "4-Bedroom Houses, Pool Villas & Large Residences in Da Nang",
+      zh: "岘港四居室独栋住宅与泳池别墅精选",
+      ru: "Дома, виллы и квартиры с 4 спальнями в Дананге",
+      ko: "다낭 4베드룸 대형 단독주택 & 풀빌라 임대",
+      ja: "ダナン 4ベッドルーム大型一軒家＆ヴィラ賃貸"
     }
   }
 ];

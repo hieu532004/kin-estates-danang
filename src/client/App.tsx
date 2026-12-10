@@ -724,6 +724,8 @@ const SEO_PROPERTY_TYPES: Array<{
   slug: string;
   propertyType?: string;
   bedrooms?: string;
+  maxPriceUsd?: number;
+  monthly?: boolean;
   tag?: string;
   isBuy?: boolean;
   vi: string;
@@ -733,12 +735,16 @@ const SEO_PROPERTY_TYPES: Array<{
   descVi: string;
   descEn: string;
 }> = [
+  { slug: "can-ho-gia-re", maxPriceUsd: 650, vi: "Căn hộ giá rẻ", en: "Cheap Apartments", h1Vi: "Thuê Căn Hộ & Chung Cư Giá Rẻ Đà Nẵng — Đầy đủ nội thất, giá chính chủ", h1En: "Cheap & Affordable Furnished Apartments for Rent in Da Nang", descVi: "Tổng hợp căn hộ giá rẻ, studio, căn hộ mini và chung cư giá tốt dưới 15 triệu/tháng tại Đà Nẵng ✓ Đầy đủ nội thất, giá trực tiếp chủ nhà, điện EVN →", descEn: "Browse affordable, budget-friendly furnished apartments & studios in Da Nang under $650/month ✓ Direct owner rates & fast Wi-Fi →" },
+  { slug: "can-ho-theo-thang", monthly: true, vi: "Thuê theo tháng & dài hạn", en: "Monthly & Long-Term", h1Vi: "Thuê Căn Hộ Theo Tháng & Dài Hạn Tại Đà Nẵng — Đầy Đủ Nội Thất Vào Ở Ngay", h1En: "Monthly & Long-Term Furnished Apartments for Rent in Da Nang", descVi: "Thuê căn hộ theo tháng (3–12+ tháng) đầy đủ nội thất tại Mỹ Khê, An Thượng, Mỹ An, Sơn Trà, Hải Châu ✓ Hợp đồng minh bạch, hỗ trợ tạm trú NA17 →", descEn: "Flexible monthly and long-term furnished apartments in Da Nang for digital nomads, expats & families ✓ Near My Khe Beach & An Thuong →" },
+  { slug: "can-ho-co-ho-boi", tag: "Hồ bơi", vi: "Căn hộ có hồ bơi", en: "Apartments with Pool", h1Vi: "Thuê Căn Hộ & Biệt Thự Có Hồ Bơi Tại Đà Nẵng — Gần Biển & Trung Tâm", h1En: "Apartments, Condos & Villas with Swimming Pool in Da Nang", descVi: "Danh sách căn hộ chung cư, căn hộ dịch vụ và biệt thự có hồ bơi đẹp tại Đà Nẵng (gần biển Mỹ Khê, An Thượng, Sơn Trà, Hải Châu) ✓ Ảnh thật 100% →", descEn: "Verified apartments, modern condos & private villas with rooftop or saltwater swimming pools in Da Nang →" },
   { slug: "can-ho-chung-cu", propertyType: "condo", vi: "Căn hộ chung cư", en: "Condominiums", h1Vi: "Cho thuê Căn hộ Chung cư Đà Nẵng — Hồ bơi, an ninh 24/7 & điện EVN", h1En: "High-Rise Condominiums for Rent in Da Nang — Pools, Security & EVN Rates", descVi: "Cho thuê căn hộ chung cư thương mại Đà Nẵng (The Filmore, The Panoma, Hiyori, Monarchy, Azura, FPT Plaza) ✓ Điện nhà nước EVN →", descEn: "Rent verified high-rise condominiums in Da Nang (The Filmore, Panoma, Hiyori, Monarchy, Azura) ✓ State EVN rates →" },
   { slug: "can-ho-thuong", propertyType: "apartment", vi: "Căn hộ thường & Dịch vụ", en: "Serviced Apartments", h1Vi: "Cho thuê Căn hộ thường & Căn hộ dịch vụ Đà Nẵng — Đầy đủ nội thất, giá tốt", h1En: "Serviced & Boutique Apartments for Rent in Da Nang", descVi: "Cho thuê căn hộ thường, căn hộ dịch vụ & mini Đà Nẵng đầy đủ nội thất, miễn phí Wi-Fi ✓ Mỹ Khê, An Thượng, Hải Châu, Hòa Xuân →", descEn: "Boutique & serviced apartments in Da Nang with full furniture, fast Wi-Fi & flexible 3–12+ month leases →" },
   { slug: "studio", bedrooms: "1", vi: "Căn hộ Studio", en: "Studio Apartments", h1Vi: "Cho thuê căn hộ Studio Đà Nẵng — Đầy đủ nội thất, giá chủ nhà", h1En: "Studio Apartments for Rent in Da Nang — Furnished & Direct Owner Pricing", descVi: "Cho thuê căn hộ Studio Đà Nẵng đẹp, ban công thoáng, gần biển Mỹ Khê, An Thượng, Sơn Trà, Hòa Xuân ✓ Giá trực tiếp chủ nhà từ 7tr/tháng →", descEn: "Furnished studio apartments for rent in Da Nang near My Khe Beach, An Thuong, Han River & Hoa Xuan ✓ From $300/mo →" },
   { slug: "1-phong-ngu", bedrooms: "1", vi: "Căn hộ 1 phòng ngủ", en: "1-Bedroom Apartments", h1Vi: "Cho thuê căn hộ 1 phòng ngủ (1PN) Đà Nẵng — Riêng tư & hiện đại", h1En: "1-Bedroom Apartments for Rent in Da Nang — Separate Living & Kitchen", descVi: "Tổng hợp căn hộ 1PN cho thuê dài hạn Đà Nẵng: phòng khách riêng, bếp nấu, máy giặt, điện EVN ✓ Mỹ Khê, An Thượng, The Filmore, The Panoma →", descEn: "Curated 1-bedroom long-term apartments in Da Nang with separate living room, kitchen & fiber Wi-Fi →" },
   { slug: "2-phong-ngu", bedrooms: "2", vi: "Căn hộ 2 phòng ngủ", en: "2-Bedroom Condos", h1Vi: "Cho thuê căn hộ 2 phòng ngủ (2PN) Đà Nẵng — Hiyori, Monarchy, The Panoma, The Filmore", h1En: "2-Bedroom Condos & Apartments for Rent in Da Nang", descVi: "Cho thuê chung cư 2PN Đà Nẵng tại The Filmore, The Panoma, Hiyori, Monarchy, Azura ✓ View sông Hàn & biển Mỹ Khê ✓ Giá trực tiếp chủ nhà →", descEn: "Spacious 2-bedroom condos in Da Nang's top towers (Filmore, Panoma, Hiyori, Monarchy, Azura) ✓ EVN rates →" },
   { slug: "3-phong-ngu", bedrooms: "3", vi: "Căn hộ 3 phòng ngủ", en: "3-Bedroom Family Condos", h1Vi: "Cho thuê căn hộ 3 phòng ngủ (3PN) Đà Nẵng — Rộng rãi cho gia đình & chuyên gia", h1En: "3-Bedroom Family Condos & Residences for Rent in Da Nang", descVi: "Cho thuê căn hộ 3PN rộng 95–150m² tại Đà Nẵng cho gia đình & chuyên gia ✓ Hồ bơi, gym, gần trường quốc tế & biển Mỹ Khê →", descEn: "Spacious 3-bedroom family condos (95–150m²) in Da Nang near international schools, pools & beach →" },
+  { slug: "4-phong-ngu", bedrooms: "4", vi: "4 phòng ngủ & Villa", en: "4-Bedroom & Villas", h1Vi: "Thuê Nhà Nguyên Căn, Biệt Thự & Căn Hộ 4 Phòng Ngủ Tại Đà Nẵng", h1En: "4-Bedroom Houses, Pool Villas & Large Residences in Da Nang", descVi: "Cho thuê nhà nguyên căn, biệt thự hồ bơi và căn hộ 4 phòng ngủ rộng rãi tại Đà Nẵng cho đại gia đình & nhóm chuyên gia ✓ Giá chủ nhà →", descEn: "Spacious 4-bedroom whole houses, private pool villas & large residences for rent in Da Nang →" },
   { slug: "biet-thu-villa", propertyType: "villa", vi: "Biệt thự & Villa hồ bơi", en: "Private Pool Villas", h1Vi: "Cho thuê Biệt thự & Villa hồ bơi riêng tại Đà Nẵng — Dài hạn 3–12+ tháng", h1En: "Private Pool Villas & Garden Residences for Rent in Da Nang", descVi: "Cho thuê biệt thự hồ bơi riêng & villa sân vườn Đà Nẵng (3–5PN) tại Nam Việt Á, Euro Village, Đảo Xanh, Sơn Trà, Mỹ Khê, Hòa Xuân →", descEn: "Private saltwater pool villas & garden homes (3–5BR) for long-term rent in Da Nang: Nam Viet A, Euro Village, Son Tra & Hoa Xuan →" },
   { slug: "nha-nguyen-can", propertyType: "house", vi: "Nhà nguyên căn", en: "Whole Houses", h1Vi: "Cho thuê Nhà nguyên căn & Nhà phố Đà Nẵng — Dài hạn trực tiếp chủ nhà", h1En: "Whole Houses & Townhouses for Long-Term Rent in Da Nang", descVi: "Cho thuê nhà nguyên căn, nhà phố sân vườn & shophouse Đà Nẵng tại Hải Châu, Sơn Trà, Ngũ Hành Sơn, Hòa Xuân, Cẩm Lệ, Thanh Khê →", descEn: "Whole houses, modern townhouses & garden homes for long-term rent across Da Nang →" },
   { slug: "penthouse", propertyType: "penthouse", vi: "Penthouse hạng sang", en: "Luxury Penthouses", h1Vi: "Cho thuê Penthouse & Căn hộ hạng sang Đà Nẵng — View sông Hàn & biển", h1En: "Luxury Penthouses & Sky Residences for Rent in Da Nang", descVi: "Bộ sưu tập Penthouse & căn hộ hạng sang view toàn cảnh sông Hàn, cầu Rồng & biển Mỹ Khê (The Filmore, The Panoma, Azura) →", descEn: "Exclusive luxury penthouses & sky residences in Da Nang with panoramic Han River & ocean views →" },
@@ -1084,6 +1090,7 @@ export const App: React.FC = () => {
       setQuery("");
       setPropCategory(matchedProp.propertyType || "all");
       setBedrooms(matchedProp.bedrooms || "all");
+      setMaxPrice(matchedProp.maxPriceUsd ? String(matchedProp.maxPriceUsd) : "0");
       setTag(matchedProp.tag || "all");
       return;
     }
@@ -1093,6 +1100,7 @@ export const App: React.FC = () => {
       if (/^\/property\//i.test(prev)) {
         setPropCategory("all");
         setBedrooms("all");
+        setMaxPrice("0");
         setTag("all");
       }
     }
@@ -1237,7 +1245,6 @@ export const App: React.FC = () => {
       initialRouteLangRef.current = "";
       document.title = pageTitle;
       setMetaTagContent('meta[name="description"]', pageDesc);
-      setMetaTagContent('meta[name="keywords"]', pageKeywords);
       setMetaTagContent('meta[property="og:title"]', pageTitle);
       setMetaTagContent('meta[property="og:description"]', pageDesc);
       setMetaTagContent('meta[property="og:url"]', canonicalHref);
@@ -2377,6 +2384,9 @@ export const App: React.FC = () => {
     if (target === "an thuong") {
       return getApartmentLandmarks(a).includes("an-thuong") || hay.includes("an thuong") || hay.includes("chau thi vinh te") || hay.includes("my da dong");
     }
+    if (target === "my an") {
+      return getApartmentLandmarks(a).includes("an-thuong") || /\bmy\s*an\b|my\s*da\s*dong|phuoc\s*truong|\ban\s*thuong\b/i.test(hay);
+    }
     if (target === "ngu hanh son") {
       return foldVn(a.areaName) === "ngu hanh son" || hay.includes("ngu hanh son") || hay.includes("an thuong") || hay.includes("my an") || hay.includes("khue my") || hay.includes("nam viet a") || hay.includes("hoa hai") || hay.includes("fpt") || hay.includes("panoma");
     }
@@ -2434,7 +2444,7 @@ export const App: React.FC = () => {
     }
     if (bedrooms !== "all") {
       const br = Number(bedrooms);
-      list = list.filter((a) => a.bedrooms != null && (br >= 3 ? a.bedrooms >= 3 : a.bedrooms === br));
+      list = list.filter((a) => a.bedrooms != null && (br >= 4 ? a.bedrooms >= 4 : br === 3 ? a.bedrooms >= 3 : a.bedrooms === br));
     }
     if (maxPrice !== "0") {
       if (maxPrice.startsWith("vnd:")) {
@@ -2446,13 +2456,28 @@ export const App: React.FC = () => {
           });
         }
       } else if (Number(maxPrice) > 0) {
-        list = list.filter((a) => Number(a.priceUsd) <= Number(maxPrice));
+        const limitUsd = Number(maxPrice);
+        list = list.filter((a) => {
+          const okUsd = Number(a.priceUsd || 0) > 0 && Number(a.priceUsd) <= limitUsd;
+          const okVnd = Number(a.priceVnd || 0) > 0 && Number(a.priceVnd) <= limitUsd * 25500;
+          return okUsd || okVnd;
+        });
       }
     }
     if (tag !== "all") {
-      list = list.filter((a) =>
-        (a.tags || []).some((t) => t.toLowerCase().includes(tag.toLowerCase()))
-      );
+      const needle = tag.toLowerCase();
+      if (needle.includes("hồ bơi") || needle.includes("pool")) {
+        const poolRe = /hồ bơi|ho boi|pool|swimming/i;
+        list = list.filter((a) => {
+          const titleRaw = typeof a.title === "string" ? a.title : `${a.title?.vi || ""} ${a.title?.en || ""}`;
+          const noteRaw = typeof a.architecturalNotes === "string" ? a.architecturalNotes : `${a.architecturalNotes?.vi || ""} ${a.architecturalNotes?.en || ""}`;
+          return poolRe.test(`${(a.tags || []).join(" ")} ${a.poolInfo || ""} ${titleRaw} ${noteRaw}`);
+        });
+      } else {
+        list = list.filter((a) =>
+          (a.tags || []).some((t) => t.toLowerCase().includes(needle))
+        );
+      }
     }
     if (query.trim() !== "") {
       const q = query.trim().toLowerCase();
@@ -4692,7 +4717,8 @@ export const App: React.FC = () => {
                       { value: "all", label: tx("Mọi phòng ngủ", "Any Bedrooms", "不限卧室", "Любое кол-во", "모든 침실", "すべて") },
                       { value: "1", label: tx("Studio / 1 phòng ngủ", "Studio / 1 Bedroom", "单间 / 1 卧室", "Студия / 1 спальня", "스튜디오 / 1베드룸", "スタジオ / 1LDK") },
                       { value: "2", label: tx("2 phòng ngủ", "2 Bedrooms", "2 卧室", "2 спальни", "2베드룸", "2LDK") },
-                      { value: "3", label: tx("Từ 3 phòng ngủ / Villa", "3+ Bedrooms / Villas", "3+ 卧室 / 别墅", "3+ спальни / Виллы", "3베드룸+ / 풀빌라", "3LDK+ / ヴィラ") }
+                      { value: "3", label: tx("Từ 3 phòng ngủ / Villa", "3+ Bedrooms / Villas", "3+ 卧室 / 别墅", "3+ спальни / Виллы", "3베드룸+ / 풀빌라", "3LDK+ / ヴィラ") },
+                      { value: "4", label: tx("Từ 4 phòng ngủ / Villa", "4+ Bedrooms / Villas", "4+ 卧室 / 别墅", "4+ спальни / Виллы", "4베드룸+ / 풀빌라", "4LDK+ / ヴィラ") }
                     ]}
                     onChange={setBedrooms}
                   />
@@ -4703,8 +4729,8 @@ export const App: React.FC = () => {
                   </label>
                   <CustomSelect
                     value={maxPrice}
-                    options={
-                      currency === "VND"
+                    options={[
+                      ...(currency === "VND"
                         ? [
                             { value: "0", label: tx("Mọi mức giá", "Any Price", "不限价格", "Любая цена", "모든 가격대", "すべての価格") },
                             { value: "vnd:15", label: tx("Dưới 15tr ₫ / tháng", "Under 15M ₫ / mo", "15M ₫ / 月以下", "До 15M ₫ / мес", "15M ₫ / 월 이하", "15M ₫ / 月以下") },
@@ -4718,8 +4744,11 @@ export const App: React.FC = () => {
                             { value: "1000", label: tx("Dưới $1,000 / tháng", "Under $1,000 / mo", "$1,000 / 月以下", "До $1,000 / мес", "$1,000 / 월 이하", "$1,000 / 月以下") },
                             { value: "1500", label: tx("Dưới $1,500 / tháng", "Under $1,500 / mo", "$1,500 / 月以下", "До $1,500 / мес", "$1,500 / 월 이하", "$1,500 / 月以下") },
                             { value: "2500", label: tx("Dưới $2,500 / tháng", "Under $2,500 / mo", "$2,500 / 月以下", "До $2,500 / мес", "$2,500 / 월 이하", "$2,500 / 月以下") }
-                          ]
-                    }
+                          ]),
+                      ...(maxPrice === "650"
+                        ? [{ value: "650", label: tx("Dưới 16tr ($650) / tháng", "Under $650 / mo", "$650 / 月以下", "До $650 / мес", "$650 / 월 이하", "$650 / 月以下") }]
+                        : [])
+                    ]}
                     onChange={setMaxPrice}
                   />
                 </div>
@@ -5273,23 +5302,27 @@ export const App: React.FC = () => {
                 </div>
 
                 <div className="apt-messenger-pills">
-                  {lang === "vi" ? (
-                    <>
+                  {(() => {
+                    const zaloPill = (
                       <a
+                        key="mp-zalo"
                         href="https://zalo.me/0389711601"
                         target="_blank"
                         rel="noreferrer"
-                        className="apt-messenger-pill is-primary"
+                        className={`apt-messenger-pill ${lang === "vi" ? "is-primary" : ""}`}
                         onClick={() => trackDirectContact("Zalo", currentDetailApt)}
                       >
                         <span className="apt-messenger-icon zalo">Zalo</span>
                         <span>Zalo</span>
                       </a>
+                    );
+                    const waPill = (
                       <a
+                        key="mp-wa"
                         href="https://wa.me/84389711601"
                         target="_blank"
                         rel="noreferrer"
-                        className="apt-messenger-pill"
+                        className={`apt-messenger-pill ${lang !== "vi" && lang !== "ru" ? "is-primary" : ""}`}
                         onClick={() => trackDirectContact("WhatsApp", currentDetailApt)}
                       >
                         <span className="apt-messenger-icon whatsapp">
@@ -5299,11 +5332,14 @@ export const App: React.FC = () => {
                         </span>
                         <span>WhatsApp</span>
                       </a>
+                    );
+                    const tgPill = (
                       <a
+                        key="mp-tg"
                         href="https://t.me/KIN_Estates"
                         target="_blank"
                         rel="noreferrer"
-                        className="apt-messenger-pill"
+                        className={`apt-messenger-pill ${lang === "ru" ? "is-primary" : ""}`}
                         onClick={() => trackDirectContact("Telegram", currentDetailApt)}
                       >
                         <span className="apt-messenger-icon telegram">
@@ -5314,72 +5350,11 @@ export const App: React.FC = () => {
                         </span>
                         <span>Telegram</span>
                       </a>
-                    </>
-                  ) : lang === "ru" ? (
-                    <>
-                      <a
-                        href="https://t.me/KIN_Estates"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="apt-messenger-pill is-primary"
-                        onClick={() => trackDirectContact("Telegram", currentDetailApt)}
-                      >
-                        <span className="apt-messenger-icon telegram">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-                            <line x1="22" y1="2" x2="11" y2="13" />
-                            <polygon points="22 2 15 22 11 13 2 9 22 2" />
-                          </svg>
-                        </span>
-                        <span>Telegram</span>
-                      </a>
-                      <a
-                        href="https://wa.me/84389711601"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="apt-messenger-pill"
-                        onClick={() => trackDirectContact("WhatsApp", currentDetailApt)}
-                      >
-                        <span className="apt-messenger-icon whatsapp">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
-                          </svg>
-                        </span>
-                        <span>WhatsApp</span>
-                      </a>
-                    </>
-                  ) : (
-                    <>
-                      <a
-                        href="https://wa.me/84389711601"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="apt-messenger-pill is-primary"
-                        onClick={() => trackDirectContact("WhatsApp", currentDetailApt)}
-                      >
-                        <span className="apt-messenger-icon whatsapp">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
-                          </svg>
-                        </span>
-                        <span>WhatsApp</span>
-                      </a>
-                      <a
-                        href="https://t.me/KIN_Estates"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="apt-messenger-pill"
-                        onClick={() => trackDirectContact("Telegram", currentDetailApt)}
-                      >
-                        <span className="apt-messenger-icon telegram">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-                            <line x1="22" y1="2" x2="11" y2="13" />
-                            <polygon points="22 2 15 22 11 13 2 9 22 2" />
-                          </svg>
-                        </span>
-                        <span>Telegram</span>
-                      </a>
-                    </>
-                  )}
+                    );
+                    if (lang === "vi") return [zaloPill, waPill, tgPill];
+                    if (lang === "ru") return [tgPill, waPill, zaloPill];
+                    return [waPill, tgPill, zaloPill];
+                  })()}
                 </div>
 
                 <div className="apt-next-step-footnote">
@@ -7918,8 +7893,8 @@ export const App: React.FC = () => {
                 </a>
               );
               if (lang === "vi") return [zaloRow, waRow, tgRow];
-              if (lang === "ru") return [tgRow, waRow];
-              return [waRow, tgRow];
+              if (lang === "ru") return [tgRow, waRow, zaloRow];
+              return [waRow, tgRow, zaloRow];
             })()}
 
             <div className="kin-contact-sheet-actions">
@@ -8018,7 +7993,7 @@ export const App: React.FC = () => {
             {tx("LOẠI HÌNH BẤT ĐỘNG SẢN ĐÀ NẴNG", "DA NANG PROPERTY TYPES", "岘港房源类型", "ТИПЫ НЕДВИЖИМОСТИ ДАНАНГА", "다낭 매물 유형별", "ダナン物件タイプ別")}
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem 0.85rem", fontSize: "0.78rem", color: "rgba(255,255,255,0.78)", lineHeight: 1.65, marginBottom: "0.95rem" }}>
-            {SEO_PROPERTY_TYPES.slice(0, 8).map((pt) => (
+            {SEO_PROPERTY_TYPES.slice(0, 12).map((pt) => (
               <a
                 key={pt.slug}
                 href={buildLocalizedHref(`/property/${pt.slug}`, lang)}
@@ -8036,11 +8011,11 @@ export const App: React.FC = () => {
           </div>
 
           <div style={{ fontSize: "0.72rem", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "rgba(245,217,184,0.7)", marginBottom: "0.45rem" }}>
-            {tx("6 QUẬN CHÍNH & ĐỊA ĐIỂM DU LỊCH ĐÀ NẴNG", "6 CORE DA NANG DISTRICTS & COASTAL AREAS", "岘港6大核心区域与海滨街区", "6 ОСНОВНЫХ РАЙОНОВ ДАНАНГА", "다낭 6대 핵심 구역 및 해변가", "ダナン主要6区・ビーチエリア")}
+            {tx("CÁC QUẬN CHÍNH & KHU DU LỊCH ĐÀ NẴNG", "CORE DA NANG DISTRICTS & COASTAL AREAS", "岘港核心区域与海滨街区", "ОСНОВНЫЕ РАЙОНЫ ДАНАНГА", "다낭 핵심 구역 및 해변가", "ダナン主要エリア・ビーチ周辺")}
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem 0.75rem", fontSize: "0.78rem", color: "rgba(255,255,255,0.68)", lineHeight: 1.6, marginBottom: "0.95rem" }}>
             {SEO_AREA_SLUGS.filter((ar) =>
-              ["ngu-hanh-son", "son-tra", "hai-chau", "thanh-khe", "lien-chieu", "hoa-xuan", "bien-my-khe", "an-thuong", "ven-song-han"].includes(ar.slug)
+              ["ngu-hanh-son", "son-tra", "hai-chau", "thanh-khe", "lien-chieu", "hoa-xuan", "bien-my-khe", "an-thuong", "my-an", "ven-song-han"].includes(ar.slug)
             ).map((ar) => (
               <a
                 key={ar.slug}

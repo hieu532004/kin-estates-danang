@@ -24,7 +24,8 @@ const CORE_DISTRICT_AND_HOTSPOT_SLUGS = new Set([
   "hoa-xuan",
   "an-thuong",
   "bien-my-khe",
-  "ven-song-han"
+  "ven-song-han",
+  "my-an"
 ]);
 
 const CORE_PILLAR_GUIDE_SLUGS = new Set([
@@ -165,98 +166,80 @@ function toAbsoluteUrl(origin, maybeRelative, apt = null, index = 0) {
 const ROUTE_META = {
   "/": {
     vi: {
-      title: "KIN Estates Đà Nẵng — Cho Thuê Căn Hộ, Nhà Nguyên Căn & Biệt Thự",
-      description: "KIN Estates Đà Nẵng (kinestatesdanang · kinestatesdanang.com) chuyên cho thuê căn hộ chung cư, studio, nhà nguyên căn, biệt thự hồ bơi & mua bán nhà đất 19 khu vực Đà Nẵng ✓ Giá chủ nhà →",
-      keywords: "KIN Estates Đà Nẵng, kinestatesdanang, kinestatesdanang.com, KIN Estates, thuê căn hộ Đà Nẵng, cho thuê căn hộ Đà Nẵng, căn hộ cho thuê Đà Nẵng, thuê nhà Đà Nẵng, thuê nhà nguyên căn Đà Nẵng, cho thuê nhà phố Đà Nẵng, thuê biệt thự Đà Nẵng, thuê villa hồ bơi Đà Nẵng, thuê chung cư Đà Nẵng, thuê căn hộ thường Đà Nẵng, thuê căn hộ mini Đà Nẵng, thuê studio Đà Nẵng, mua bán căn hộ Đà Nẵng, mua nhà Đà Nẵng, ký gửi nhà đất Đà Nẵng, căn hộ Mỹ Khê, An Thượng, Sơn Trà, Hải Châu, Ngũ Hành Sơn, Hòa Xuân, Cẩm Lệ, Nam Việt Á, Thanh Khê, Liên Chiểu, FPT City, The Filmore, The Panoma Sun Cosmo, Sun Ponte, Hiyori, The Monarchy, Azura"
+      title: "KIN Estates Đà Nẵng — Thuê Căn Hộ, Chung Cư, Nhà Nguyên Căn & Biệt Thự",
+      description: "KIN Estates Đà Nẵng (kinestatesdanang.com) chuyên cho thuê căn hộ, chung cư, studio, nhà nguyên căn & biệt thự hồ bơi theo tháng và dài hạn ✓ Giá tốt chính chủ tại Mỹ Khê, An Thượng, Mỹ An, Sơn Trà, Hải Châu →"
     },
     en: {
-      title: "KIN Estates Da Nang — Apartments, Houses & Pool Villas for Rent",
-      description: "KIN Estates Da Nang (kinestatesdanang · kinestatesdanang.com) — verified long-term apartments, studios, whole houses, pool villas & condos across 19 Da Nang districts ✓ Direct owner pricing →",
-      keywords: "KIN Estates Da Nang, kinestatesdanang, kinestatesdanang.com, Da Nang apartments for rent, house for rent Da Nang, villa for rent Da Nang, buy condo Da Nang, long-term rental Da Nang, My Khe Beach, An Thuong, Han Riverfront, Son Tra, Hoa Xuan"
+      title: "KIN Estates Da Nang — Apartments, Condos, Houses & Villas for Rent",
+      description: "KIN Estates Da Nang (kinestatesdanang.com) — verified monthly & long-term furnished apartments, affordable studios, condos, houses & pool villas across My Khe Beach, An Thuong, My An, Son Tra & Hai Chau ✓ Direct owner rates →"
     },
     zh: {
-      title: "KIN Estates 岘港 — 长租公寓・海景别墅・整栋房屋出租与买房",
-      description: "KIN Estates 岘港 (kinestatesdanang · kinestatesdanang.com) 提供3–12个月+长租公寓、独栋泳池别墅与房产买卖投资 ✓ 房东直租透明价 ✓ 覆盖岘港19大区域 →",
-      keywords: "KIN Estates, kinestatesdanang, 岘港租房, 岘港长租公寓, 岘港别墅出租, 岘港买房投资, 美溪海滩公寓, 安上区租房"
+      title: "KIN Estates 岘港 — 公寓出租・月租长租・别墅整租（峴港租屋）",
+      description: "KIN Estates 岘港（kinestatesdanang.com）精选美溪海滩、安上区、美安、山茶与海洲月租及长租精装公寓、平价套房与泳池别墅 ✓ 拎包入住、房东直租 ✓ 峴港公寓出租・峴港租屋首選 →"
     },
     ru: {
-      title: "KIN Estates Дананг — Аренда Квартир, Домов и Вилл 2026",
-      description: "KIN Estates Дананг (kinestatesdanang · kinestatesdanang.com): проверенные квартиры, студии, дома, виллы с бассейном и покупка жилья в 19 районах Дананга ✓ Цены от владельцев →",
-      keywords: "KIN Estates, kinestatesdanang, аренда квартир в Дананге, аренда вилл Дананг, снять дом в Дананге, купить квартиру в Дананге"
+      title: "KIN Estates Дананг — Снять Квартиру, Дом и Виллу Без Посредников",
+      description: "KIN Estates Дананг (kinestatesdanang.com): аренда проверенных квартир, студий, домов и вилл с бассейном на месяц и долгосрочно в Дананге (Микхе, Антхыонг, Ми Ан, Шонча, центр) ✓ Недорого, прямые цены от владельцев →"
     },
     ko: {
-      title: "KIN Estates 다낭 — 장기 임대 아파트·풀빌라·단독주택 월세 & 매매",
-      description: "KIN Estates 다낭 (kinestatesdanang · kinestatesdanang.com) 3~12개월+ 아파트·스튜디오·풀빌라·단독주택 임대 및 부동산 매매 ✓ 집주인 직거래 · 전 19개 구역 →",
-      keywords: "KIN Estates, kinestatesdanang, 다낭 아파트 임대, 다낭 풀빌라 임대, 다낭 단독주택 월세, 다낭 아파트 매매, 다낭 한달살기 장기숙소"
+      title: "KIN Estates 다낭 — 아파트 월세·한달살기 숙소·풀빌라 임대",
+      description: "KIN Estates 다낭 (kinestatesdanang.com) 미케비치·안트엉·미안·선짜·한강뷰 풀옵션 아파트, 저렴한 가성비 원룸·투룸·쓰리룸, 한달살기 숙소 및 풀빌라 장기 임대 ✓ 집주인 직거래 →"
     },
     ja: {
-      title: "KIN Estates ダナン — 賃貸アパート・ヴィラ・一軒家＆不動産購入",
-      description: "KIN Estates ダナン（kinestatesdanang · kinestatesdanang.com）長期賃貸アパート・高級マンション・プール付きヴィラ・一軒家＆不動産売買 ✓ 全19エリア対応 →",
-      keywords: "KIN Estates, kinestatesdanang, ダナン 賃貸 アパート, ダナン ヴィラ 賃貸, ダナン 一軒家 賃貸, ダナン 不動産 購入"
+      title: "KIN Estates ダナン — アパート賃貸・マンスリー・長期滞在＆部屋探し",
+      description: "KIN Estates ダナン（kinestatesdanang.com）格安から高級まで家具家電付き賃貸アパート・マンスリー（1ヶ月滞在）・プール付きヴィラ＆一軒家をミーケービーチ・アントゥン・ミーアン・ソンチャで厳選紹介 →"
     }
   },
   "/apartments": {
     vi: {
-      title: "Thuê Chung Cư, Căn Hộ & Biệt Thự Đà Nẵng | KIN Estates",
-      description: "Danh sách căn hộ, nhà nguyên căn & biệt thự Đà Nẵng đang trống cập nhật mỗi ngày ✓ Lọc nhanh 19 quận phường, số phòng ngủ, bản đồ giá & ảnh thật 100% →",
-      keywords: "danh sách căn hộ cho thuê Đà Nẵng, thuê chung cư Đà Nẵng, thuê nhà nguyên căn Đà Nẵng, thuê biệt thự Đà Nẵng, bản đồ thuê nhà Đà Nẵng"
+      title: "Thuê Căn Hộ, Chung Cư Giá Rẻ & Biệt Thự Đà Nẵng | KIN Estates",
+      description: "Danh sách căn hộ studio, 1–4PN, chung cư, nhà nguyên căn & biệt thự Đà Nẵng đang trống cập nhật mỗi ngày ✓ Lọc nhanh giá rẻ, hồ bơi, gần biển Mỹ Khê, An Thượng, Mỹ An & bản đồ giá thật 100% →"
     },
     en: {
-      title: "Available Apartments, Houses & Villas in Da Nang | KIN Estates",
-      description: "Browse verified available Da Nang apartments, houses & pool villas with live map pricing ✓ Filter across 19 districts, bedrooms & budget →",
-      keywords: "available apartments Da Nang, Da Nang villa rental, house for rent Da Nang, Da Nang rental map"
+      title: "Apartments, Cheap Flats, Condos & Villas in Da Nang | KIN Estates",
+      description: "Browse verified available Da Nang apartments, affordable studios, 1–4BR condos, whole houses & pool villas with live map pricing ✓ Filter by monthly budget, pool & neighborhood →"
     },
     zh: {
-      title: "岘港在租公寓与独栋别墅房源列表及地图 | KIN Estates",
-      description: "实时更新岘港在租公寓、独栋房屋与泳池别墅 ✓ 支持19个区域、居室与预算精准筛选及实时地图找房 →",
-      keywords: "岘港在租公寓, 岘港泳池别墅出租, 岘港租房地图"
+      title: "岘港在租公寓・便宜套房・泳池别墅房源与地图（峴港租屋）| KIN",
+      description: "实时更新岘港一居室至四居室精装公寓、平价单间与泳池别墅房源 ✓ 支持按月租预算、海景、泳池与区域地图筛选 ✓ 峴港公寓出租實拍 →"
     },
     ru: {
-      title: "Свободные Квартиры, Дома и Виллы в Дананге | KIN Estates",
-      description: "Актуальный каталог свободных квартир, домов и вилл в Дананге с ценами на карте ✓ Удобный фильтр по 19 районам, спальням и бюджету →",
-      keywords: "каталог квартир Дананг, виллы и дома Дананг, карта аренды Дананг"
+      title: "Снять Квартиру, Студию, Дом или Виллу в Дананге | KIN Estates",
+      description: "Актуальный каталог свободных квартир, недорогих студий, 1–4 спальных апартаментов, домов и вилл с бассейном в Дананге с картой цен и прямыми ценами владельцев →"
     },
     ko: {
-      title: "다낭 실시간 공실 아파트·풀빌라 매물 & 지도 | KIN Estates",
-      description: "다낭 전 지역 19개 구역 실시간 입주 가능 아파트·스튜디오·풀빌라·단독주택 매물과 가격 지도를 한눈에 비교하세요 →",
-      keywords: "다낭 공실 아파트, 다낭 풀빌라 매물, 다낭 임대 지도"
+      title: "다낭 공실 아파트·원룸·투룸·한달살기 매물 & 지도 | KIN Estates",
+      description: "다낭 미케비치·안트엉·미안·선짜·하이쩌우 실시간 입주 가능 풀옵션 아파트, 가성비 월세, 수영장 아파트 및 풀빌라 매물을 지도로 한눈에 비교하세요 →"
     },
     ja: {
-      title: "ダナン空室アパート・ヴィラ一覧＆価格マップ | KIN Estates",
-      description: "ダナン全19エリアの入居可能な長期賃貸マンション・ヴィラ・一軒家を地図と条件で簡単検索 →",
-      keywords: "ダナン 空室 賃貸, ダナン ヴィラ 一覧, ダナン 物件マップ"
+      title: "ダナン賃貸アパート・格安物件・プール付きヴィラ一覧 | KIN Estates",
+      description: "ダナン全エリアの入居可能な家具付き賃貸アパート・1〜4ベッドルーム・マンスリー物件＆ヴィラを価格マップと条件で簡単検索 →"
     }
   },
   "/areas": {
     vi: {
-      title: "19 Khu Vực Thuê Căn Hộ & Nhà Đà Nẵng Đáng Sống | KIN Estates",
-      description: "So sánh giá thuê & nhịp sống 19 khu vực Đà Nẵng: An Thượng, Biển Mỹ Khê, Ven sông Hàn, Sơn Trà, Hải Châu, Ngũ Hành Sơn, Hòa Xuân, Cẩm Lệ, Thanh Khê, FPT City.",
-      keywords: "nên thuê nhà khu vực nào Đà Nẵng, 19 khu vực Đà Nẵng, so sánh An Thượng Sơn Trà Hải Châu Hòa Xuân Cẩm Lệ"
+      title: "Khu Vực Thuê Căn Hộ Đà Nẵng: Mỹ Khê, An Thượng, Mỹ An, Sơn Trà | KIN",
+      description: "So sánh giá thuê & nhịp sống các khu vực đáng sống nhất Đà Nẵng: Biển Mỹ Khê, An Thượng, Mỹ An, Sơn Trà, Hải Châu, Ngũ Hành Sơn, Ven sông Hàn, Hòa Xuân, Thanh Khê & Liên Chiểu →"
     },
     en: {
-      title: "19 Best Neighborhoods to Rent in Da Nang | KIN Estates",
-      description: "Compare Da Nang's 19 residential districts side by side: An Thuong, My Khe Beach, Han Riverfront, Son Tra, Hai Chau, Ngu Hanh Son, Hoa Xuan & FPT City →",
-      keywords: "best neighborhoods Da Nang, where to live in Da Nang, An Thuong vs Son Tra vs Hoa Xuan"
+      title: "Best Areas to Rent in Da Nang: My Khe, An Thuong, My An & Son Tra",
+      description: "Compare Da Nang's top residential neighborhoods side by side: My Khe Beach, An Thuong, My An, Son Tra, Hai Chau, Ngu Hanh Son, Han Riverfront & Hoa Xuan →"
     },
     zh: {
-      title: "岘港租房19大核心区域对比指南（美溪・安上・韩江）| KIN",
-      description: "全方位对比岘港19个宜居街区：安上区、美溪海滩、韩江岸、山茶郡、海洲郡、五行山与和春区的租金与生活配套 →",
-      keywords: "岘港住哪个区好, 岘港租房区域对比"
+      title: "岘港租房核心区域对比：美溪海滩・安上区・美安・山茶（峴港租屋）",
+      description: "全方位对比岘港热门租房街区：美溪海滩、安上区、美安、山茶郡、海洲市中心、五行山与和春区的月租行情与生活配套 ✓ 美溪海灘租屋指南 →"
     },
     ru: {
-      title: "19 Лучших Районов Дананга для Жизни и Аренды | KIN Estates",
-      description: "Сравнение 19 районов Дананга по ценам, тишине и близости к пляжу: Ан Тхыонг, Ми Кхе, река Хан, Шонча, Хайтяу, Хоа Суан →",
-      keywords: "лучшие районы Дананга, где жить в Дананге"
+      title: "Лучшие Районы Дананга для Аренды: Микхе, Антхыонг, Ми Ан, Шонча",
+      description: "Сравнение районов Дананга по ценам, тишине и близости к морю: пляж Ми Кхе, Ан Тхыонг, Ми Ан, Шонча, центр Хайтяу, река Хан и Хоа Суан →"
     },
     ko: {
-      title: "다낭 거주 추천 19개 지역 완벽 비교 가이드 | KIN Estates",
-      description: "다낭 주요 19개 지역의 월세 시세, 해변 거리, 정숙도, 원격근무 인프라를 1:1로 비교해 보세요 →",
-      keywords: "다낭 살기 좋은 동네, 다낭 지역 비교"
+      title: "다낭 거주 추천 지역 비교: 미케비치·안트엉·미안·선짜·시내 | KIN",
+      description: "다낭 한달살기 및 장기 거주 인기 지역(미케비치, 안트엉, 미안, 선짜, 하이쩌우, 한강변)의 월세 시세, 바다 거리, 정숙도를 비교해 보세요 →"
     },
     ja: {
-      title: "ダナン居住おすすめ19エリア徹底比較 | KIN Estates",
-      description: "ダナン長期滞在に人気の19エリアを家賃相場・ビーチ距離・静かさ・利便性で詳しく比較 →",
-      keywords: "ダナン 住みやすいエリア, ダナン エリア比較"
+      title: "ダナン賃貸人気エリア比較：ミーケービーチ・アントゥン・ミーアン・ソンチャ",
+      description: "ダナン長期滞在・移住に人気のエリアを家賃相場・海からの距離・静かさ・日本人向け利便性で詳しく比較 →"
     }
   },
   "/how-to-rent": {
@@ -370,36 +353,35 @@ const ROUTE_META = {
 };
 
 function buildAreaSeoMeta(areaObj, lang = "vi") {
+  const cleanLabel = (v) => String(v || "").replace(/\s*\([^)]*\)\s*/g, "").trim();
+  const zhName = cleanLabel(areaObj.zh);
+  const ruName = cleanLabel(areaObj.ru);
+  const koName = cleanLabel(areaObj.ko);
+  const jaName = cleanLabel(areaObj.ja);
   const map = {
     vi: {
-      title: `Thuê Căn Hộ, Nhà & Biệt Thự ${areaObj.vi} Đà Nẵng | KIN Estates`,
-      description: `Cho thuê căn hộ, studio, chung cư, nhà nguyên căn & biệt thự ${areaObj.vi} Đà Nẵng dài hạn ✓ Giá trực tiếp chủ nhà ✓ Điện EVN ✓ Đặt lịch xem thực tế ngay →`,
-      keywords: `${areaObj.keywordsVi}, thuê nhà ${areaObj.vi} Đà Nẵng, mua bán căn hộ ${areaObj.vi}, KIN Estates Đà Nẵng, kinestatesdanang`
+      title: `Thuê Căn Hộ, Chung Cư & Nhà ${areaObj.vi} Đà Nẵng | KIN Estates`,
+      description: `Cho thuê căn hộ, studio, chung cư, nhà nguyên căn & biệt thự ${areaObj.vi} Đà Nẵng theo tháng và dài hạn ✓ Đầy đủ nội thất, giá tốt trực tiếp chủ nhà ✓ Điện EVN →`
     },
     en: {
-      title: `Apartments, Houses & Villas in ${areaObj.en}, Da Nang | KIN`,
-      description: `Verified long-term apartments, studios, houses & villas for rent in ${areaObj.en}, Da Nang (3–12+ mo) ✓ Direct owner pricing ✓ Official EVN rates →`,
-      keywords: `apartments for rent ${areaObj.en} Da Nang, house villa ${areaObj.en} Da Nang, KIN Estates`
+      title: `${areaObj.en} Apartments, Condos & Houses for Rent Da Nang | KIN`,
+      description: `Verified monthly & long-term furnished apartments, studios, houses & pool villas for rent in ${areaObj.en}, Da Nang ✓ Direct owner pricing & transparent EVN rates →`
     },
     zh: {
-      title: `岘港${areaObj.zh}长租公寓与别墅出租 | KIN Estates`,
-      description: `精选越南岘港${areaObj.zh} 3–12个月以上长租公寓、独栋房屋与泳池别墅 ✓ 房东直租透明价 ✓ 实地核验 →`,
-      keywords: `岘港${areaObj.zh}租房, 岘港长租公寓, KIN Estates`
+      title: `岘港${zhName}公寓出租与月租长租（峴港租屋）| KIN Estates`,
+      description: `精选越南岘港${areaObj.zh}月租及长租精装公寓、单间套房与泳池别墅 ✓ 拎包入住、房东直租透明价 ✓ 峴港${zhName}租屋首選 →`
     },
     ru: {
-      title: `Аренда Квартир и Вилл — ${areaObj.ru}, Дананг | KIN Estates`,
-      description: `Долгосрочная аренда проверенных квартир, домов и вилл в районе ${areaObj.ru} (Дананг) ✓ Без скрытых комиссий ✓ Гостариф EVN →`,
-      keywords: `аренда квартир ${areaObj.ru} Дананг, снять жилье Дананг, KIN Estates`
+      title: `Снять Квартиру и Виллу — ${ruName}, Дананг | KIN Estates`,
+      description: `Аренда проверенных квартир, студий, домов и вилл в районе ${areaObj.ru} (Дананг) на месяц и долгосрочно ✓ Без посредников, цены от владельцев →`
     },
     ko: {
-      title: `다낭 ${areaObj.ko} 장기 임대 아파트·풀빌라 월세 | KIN Estates`,
-      description: `다낭 ${areaObj.ko} 지역 검증된 장기 임대 아파트·스튜디오·풀빌라·단독주택 ✓ 집주인 직거래 월세 ✓ 국가 EVN 전기요금 →`,
-      keywords: `다낭 ${areaObj.ko} 아파트 임대, 다낭 월세, KIN Estates`
+      title: `다낭 ${koName} 아파트 월세·한달살기 숙소·빌라 임대 | KIN`,
+      description: `다낭 ${areaObj.ko} 지역 검증된 풀옵션 아파트·원룸·투룸·한달살기 숙소 및 풀빌라 임대 ✓ 집주인 직거래 월세 ✓ EVN 전기요금 →`
     },
     ja: {
-      title: `ダナン・${areaObj.ja}の長期賃貸アパート＆ヴィラ | KIN Estates`,
-      description: `ダナン${areaObj.ja}エリアの長期賃貸マンション・サービスアパート・ヴィラ（3〜12ヶ月以上）✓ オーナー直接価格 →`,
-      keywords: `ダナン ${areaObj.ja} 賃貸, ダナン アパート, KIN Estates`
+      title: `ダナン・${jaName}賃貸アパート・マンスリー＆ヴィラ | KIN`,
+      description: `ダナン${areaObj.ja}エリアの家具付き賃貸アパート・マンスリー・長期滞在マンション＆ヴィラ ✓ オーナー直接価格 →`
     }
   };
   return map[lang] || map.en;
@@ -759,6 +741,10 @@ function filterApartmentsForArea(apartments, areaObj) {
     }
     const hay = fold(`${a.areaName || ""} ${a.district || ""} ${a.address || ""} ${locVal(a.title, "vi")} ${locVal(a.title, "en")}`);
     if (slug === "an-thuong") return /\ban\s*thuong\b/i.test(hay);
+    if (slug === "my-an") {
+      if (Array.isArray(a.nearbyLandmarks) && a.nearbyLandmarks.includes("an-thuong")) return true;
+      return /\bmy\s*an\b|my\s*da\s*dong|phuoc\s*truong|\ban\s*thuong\b/i.test(hay);
+    }
     return hay.includes(targetVi) || hay.includes(targetEn);
   });
 }
@@ -777,16 +763,31 @@ function filterApartmentsForPropLanding(apartments, propObj) {
   const f = propObj.filter;
   return (apartments || []).filter((a) => {
     if (a?.isVisible === false || a?.status === "Hidden") return false;
+    if (f.monthly) return true;
     if (f.propertyType && (a.propertyType || "condo") !== f.propertyType) return false;
+    if (f.maxPriceUsd) {
+      const limitUsd = Number(f.maxPriceUsd);
+      const usd = Number(a.priceUsd || 0);
+      const vnd = Number(a.priceVnd || 0);
+      const okUsd = usd > 0 && usd <= limitUsd;
+      const okVnd = vnd > 0 && vnd <= limitUsd * 25500;
+      if (!okUsd && !okVnd) return false;
+    }
     if (f.bedrooms) {
       const br = Number(f.bedrooms);
-      if (br >= 3 ? Number(a.bedrooms || 0) < 3 : Number(a.bedrooms || 0) !== br) return false;
+      const aptBr = Number(a.bedrooms || 0);
+      if (br >= 4 ? aptBr < 4 : br === 3 ? aptBr < 3 : aptBr !== br) return false;
     }
     if (f.tag) {
       const needle = f.tag.toLowerCase();
-      const hasTag = (a.tags || []).some((t) => String(t).toLowerCase().includes(needle));
-      const hay = `${locVal(a.title, "vi")} ${locVal(a.architecturalNotes, "vi")} ${a.petPolicy || ""} ${a.poolInfo || ""}`.toLowerCase();
-      if (!hasTag && !hay.includes(needle)) return false;
+      const poolRe = /hồ bơi|ho boi|pool|swimming/i;
+      const hay = `${(a.tags || []).join(" ")} ${locVal(a.title, "vi")} ${locVal(a.title, "en")} ${locVal(a.architecturalNotes, "vi")} ${locVal(a.architecturalNotes, "en")} ${a.petPolicy || ""} ${a.poolInfo || ""}`.toLowerCase();
+      if (needle.includes("hồ bơi") || needle.includes("pool")) {
+        if (!poolRe.test(hay)) return false;
+      } else {
+        const hasTag = (a.tags || []).some((t) => String(t).toLowerCase().includes(needle));
+        if (!hasTag && !hay.includes(needle)) return false;
+      }
     }
     return true;
   });
@@ -860,10 +861,19 @@ function buildPageSeoHead({ origin, pathname, lang = "vi", apartment = null, apa
       .filter(Boolean)
       .join(" · ");
 
-    const mentionsDaNang = /đà nẵng|da nang|danang|다낭|岘港|дананг|ダナン/iu.test(rawTitle);
+    const mentionsDaNang = /đà nẵng|da nang|danang|다낭|岘港|峴港|дананг|ダナン/iu.test(rawTitle);
+    const foldSimple = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
+    const mentionsArea = areaDisplay && foldSimple(rawTitle).includes(foldSimple(areaDisplay.split("(")[0].trim()));
+    const mentionsBr =
+      /(?:[1-6]\s*[-–]?\s*(?:pn|br|bed|bedroom|phòng ngủ|phong ngu|ldk|룸|베드룸|ベッドルーム|居室|卧室|卧|房|сп))|(?:[一二两三四五六]\s*(?:居室|卧室|室|房|卧))|(?:studio|원룸|투룸|쓰리룸|ワンルーム|спальн)/iu.test(rawTitle);
+    const titleQualifiers = [
+      !mentionsBr && apartment.bedrooms ? `${apartment.bedrooms}${brUnit}` : "",
+      !mentionsArea && areaDisplay ? areaDisplay.split("(")[0].trim() : ""
+    ].filter(Boolean).join(" · ");
+    const enrichedTitle = titleQualifiers ? `${rawTitle} — ${titleQualifiers}` : rawTitle;
     title = mentionsDaNang
-      ? `${rawTitle} (${priceShort}) | KIN Estates`
-      : `${rawTitle} (${priceShort}) — ${cityByLang[effectiveLang] || "Da Nang"} | KIN Estates`;
+      ? `${enrichedTitle} (${priceShort}) | KIN Estates`
+      : `${enrichedTitle} (${priceShort}), ${cityByLang[effectiveLang] || "Da Nang"} | KIN Estates`;
 
     const typeLead = propTypeSeoPhrase(apartment.propertyType, effectiveLang);
     const trField = apartment.translations?.[effectiveLang] || {};
@@ -1221,6 +1231,12 @@ function buildSsrRootMarkup({ origin, pathname, lang = "vi", apartment = null, a
     ? `<section><p><strong>${escapeHtml(bldgObj.name)} (${escapeHtml(effectiveLang === "vi" ? bldgObj.areaVi : bldgObj.areaEn)})</strong> — ${escapeHtml(effectiveLang === "vi" ? `Tầm giá tham khảo: ${bldgObj.priceRangeVi}. ${bldgObj.highlightsVi}` : `Typical rent range: ${bldgObj.priceRangeEn}. ${bldgObj.descEn}`)}</p></section>`
     : "";
 
+  const coreHubSlugs = ["can-ho-gia-re", "can-ho-theo-thang", "can-ho-co-ho-boi", "can-ho-chung-cu", "can-ho-thuong", "studio", "1-phong-ngu", "2-phong-ngu", "3-phong-ngu", "4-phong-ngu", "nha-nguyen-can", "biet-thu-villa"];
+  const propHubNavLinks = PROPERTY_TYPE_LANDINGS
+    .filter((p) => coreHubSlugs.includes(p.slug) && filterApartmentsForPropLanding(avail, p).length > 0)
+    .map((p) => `<a href="${escapeHtml(localizedUrl(origin, `/property/${p.slug}`, effectiveLang))}">${escapeHtml((p.titles[effectiveLang] || p.titles.en || p.titles.vi).split("|")[0].trim())}</a>`)
+    .join(" · ");
+
   return (
     `<main style="max-width:1040px;margin:24px auto;padding:0 16px;font-family:sans-serif;color:#14191f">` +
     `<header><nav>` +
@@ -1235,12 +1251,15 @@ function buildSsrRootMarkup({ origin, pathname, lang = "vi", apartment = null, a
     bldgIntroHtml +
     `<p><strong>KIN Estates Đà Nẵng (KIN Estates Da Nang · kinestatesdanang.com)</strong> — ${escapeHtml(
       effectiveLang === "vi"
-        ? "Đơn vị chuyên cho thuê dài hạn (3–12+ tháng) & tư vấn mua bán căn hộ chung cư, căn hộ dịch vụ, studio, nhà nguyên căn, penthouse và biệt thự hồ bơi tại 6 quận trung tâm & ven biển Đà Nẵng. Giá trực tiếp chủ nhà, dẫn xem thực tế & hỗ trợ đăng ký tạm trú NA17. Hotline Zalo/WhatsApp: 0389 711 601 · Telegram: @KIN_Estates."
-        : "KIN Estates Da Nang (kinestatesdanang.com) is an independent real estate agency & verified long-term rental platform in Da Nang, Vietnam — curating apartments, condos, studios, whole houses, penthouses & pool villas across Ngu Hanh Son, Son Tra, Hai Chau, Thanh Khe, Lien Chieu & Hoa Xuan. Direct owner pricing & Form NA17 registration. WhatsApp/Zalo: +84 389 711 601 · Telegram: @KIN_Estates."
+        ? "Đơn vị chuyên cho thuê theo tháng & dài hạn (3–12+ tháng) căn hộ chung cư, căn hộ giá rẻ chính chủ, studio, nhà nguyên căn, penthouse và biệt thự hồ bơi tại Đà Nẵng (Mỹ Khê, An Thượng, Mỹ An, Sơn Trà, Hải Châu, Ngũ Hành Sơn, Hòa Xuân). Dẫn xem thực tế & hỗ trợ đăng ký tạm trú NA17. Hotline Zalo/WhatsApp: 0389 711 601 · Telegram: @KIN_Estates."
+        : "KIN Estates Da Nang (kinestatesdanang.com) is an independent real estate agency & verified monthly/long-term rental platform in Da Nang, Vietnam — curating affordable & luxury apartments, condos, studios, whole houses, penthouses & pool villas across My Khe Beach, An Thuong, My An, Ngu Hanh Son, Son Tra, Hai Chau, Thanh Khe, Lien Chieu & Hoa Xuan. Direct owner pricing & Form NA17 registration. WhatsApp/Zalo: +84 389 711 601 · Telegram: @KIN_Estates."
     )}</p>` +
     (aptLinks
       ? `<section><h2>${escapeHtml(effectiveLang === "vi" ? "Căn hộ, Nhà nguyên căn & Biệt thự đang trống tại Đà Nẵng" : "Available Residences in Da Nang")}</h2><ul>${aptLinks}</ul></section>`
       : `<p>${escapeHtml(effectiveLang === "vi" ? "Liên hệ trực tiếp Zalo/WhatsApp 0389 711 601 để nhận giỏ hàng mới nhất theo yêu cầu." : "Contact WhatsApp/Zalo +84 389 711 601 for the latest off-market availability matching your criteria.")}</p>`) +
+    ((cleanPath === "/" || cleanPath === "/apartments") && propHubNavLinks
+      ? `<section><h2>${escapeHtml(effectiveLang === "vi" ? "Danh mục căn hộ & loại hình cho thuê tại Đà Nẵng" : "Da Nang Rental Categories")}</h2><p>${propHubNavLinks}</p></section>`
+      : "") +
     (cleanPath === "/" || cleanPath === "/areas"
       ? `<section><h2>${escapeHtml(effectiveLang === "vi" ? "Các quận & khu vực trọng điểm Đà Nẵng" : "Core Da Nang Districts & Coastal Areas")}</h2><p>${areaNavLinks}</p></section>`
       : "") +
@@ -1433,19 +1452,21 @@ function generateSitemapXml(origin, apartments = []) {
     const propUnits = filterApartmentsForPropLanding(apartments, prop);
     if (!propUnits.length && prop.filter) continue;
     const p = `/property/${prop.slug}`;
-    pushUrl(localizedUrl(origin, p, "vi"), p, "0.92", "daily", today, "", SUPPORTED_LANGS);
-    pushUrl(localizedUrl(origin, p, "en"), p, "0.88", "daily", today, "", SUPPORTED_LANGS);
-    pushUrl(localizedUrl(origin, p, "ko"), p, "0.85", "daily", today, "", SUPPORTED_LANGS);
+    for (const l of SUPPORTED_LANGS) {
+      const prio = l === "vi" ? "0.92" : l === "en" ? "0.88" : "0.85";
+      pushUrl(localizedUrl(origin, p, l), p, prio, "daily", today, "", SUPPORTED_LANGS);
+    }
   }
 
-  // 4. Core 6 Da Nang Districts + Active Hotspots ONLY (6-language hreflang, zero empty ward doorway pages)
+  // 4. Core Da Nang Districts + Active Hotspots ONLY (6-language hreflang, zero empty ward doorway pages)
   for (const areaObj of DANANG_SEO_AREAS) {
     const areaUnits = filterApartmentsForArea(apartments, areaObj);
     if (!areaUnits.length && !CORE_DISTRICT_AND_HOTSPOT_SLUGS.has(areaObj.slug)) continue;
     const p = `/areas/${areaObj.slug}`;
-    pushUrl(localizedUrl(origin, p, "vi"), p, "0.90", "daily", today, "", SUPPORTED_LANGS);
-    pushUrl(localizedUrl(origin, p, "en"), p, "0.86", "daily", today, "", SUPPORTED_LANGS);
-    pushUrl(localizedUrl(origin, p, "ko"), p, "0.84", "daily", today, "", SUPPORTED_LANGS);
+    for (const l of SUPPORTED_LANGS) {
+      const prio = l === "vi" ? "0.90" : l === "en" ? "0.86" : "0.83";
+      pushUrl(localizedUrl(origin, p, l), p, prio, "daily", today, "", SUPPORTED_LANGS);
+    }
   }
 
   // 4B. Building Hubs — ONLY buildings that currently have >= 1 real verified listing
@@ -1695,6 +1716,8 @@ module.exports = {
   localizedUrl,
   getSiteOrigin,
   resolveLang,
+  filterApartmentsForArea,
+  filterApartmentsForPropLanding,
   buildPageSeoHead,
   buildSsrRootMarkup,
   buildSeoPhotoUrl,
