@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
+import { createPortal } from "react-dom";
 
 /* ============================================================================
    1. SMOOTH IMAGE WITH SHIMMER SKELETON & FALLBACK RECOVERY
@@ -304,7 +305,7 @@ export const SwipeBottomSheet: React.FC<SwipeBottomSheetProps> = ({
 
   if (!open) return null;
 
-  return (
+  const sheetNode = (
     <div
       ref={backdropRef}
       className={`homii-dialog-backdrop kin-sheet-backdrop ${closing ? "is-closing" : ""} ${backdropClassName}`.trim()}
@@ -332,6 +333,8 @@ export const SwipeBottomSheet: React.FC<SwipeBottomSheetProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(sheetNode, document.body) : sheetNode;
 };
 
 /* ============================================================================
@@ -600,7 +603,7 @@ export const FacebookPhotoLightbox: React.FC<FacebookPhotoLightboxProps> = ({
 
   if (!open || !photos[activeIndex]) return null;
 
-  return (
+  const lightboxNode = (
     <div
       ref={backdropRef}
       className={`kin-photo-lightbox ${closing ? "is-closing" : ""} ${chromeVisible ? "" : "is-chrome-hidden"}`.trim()}
@@ -715,6 +718,8 @@ export const FacebookPhotoLightbox: React.FC<FacebookPhotoLightboxProps> = ({
       )}
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(lightboxNode, document.body) : lightboxNode;
 };
 
 /* ============================================================================

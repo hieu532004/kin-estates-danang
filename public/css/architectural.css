@@ -5748,6 +5748,10 @@ textarea,
   to { opacity: 0; }
 }
 
+.kin-sheet-backdrop {
+  z-index: 4000 !important;
+}
+
 .kin-sheet-backdrop.is-closing {
   animation: kinBackdropFadeOut 0.2s ease forwards !important;
   pointer-events: none;
@@ -5963,10 +5967,13 @@ textarea,
    FACEBOOK-GRADE PHOTO LIGHTBOX ENHANCEMENTS
    ============================================================================ */
 .kin-photo-lightbox {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 4200 !important;
   transition: opacity 0.18s ease, background-color 0.2s ease;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  background: rgba(6, 9, 13, 0.97);
+  background: rgba(6, 9, 13, 0.98);
 }
 
 .kin-photo-lightbox.is-closing {
