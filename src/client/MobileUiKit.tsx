@@ -859,3 +859,140 @@ export const CardPhotoCarousel: React.FC<CardPhotoCarouselProps> = ({
     </div>
   );
 };
+
+/* ============================================================================
+   5. HORIZONTAL SCROLL RAIL (Facebook / YouTube / Airbnb Grade Chip Strip)
+   - Soft edge fade gradients ONLY when overflow exists in that direction
+   - Auto-appearing subtle glass ‹ / › scroll buttons (instant desktop + mobile UX)
+   - Native 60fps touch swipe + mouse click-and-drag scrolling (suppressing stray clicks)
+   ============================================================================ */
+export interface HorizontalScrollRailProps {
+  children: React.ReactNode;
+  className?: string;
+  trackClassName?: string;
+  tone?: "light" | "dark";
+  role?: string;
+  ariaLabel?: string;
+}
+
+export const HorizontalScrollRail: React.FC<HorizontalScrollRailProps> = ({
+  children,
+  className = "",
+  trackClassName = "",
+  tone = "light",
+  role,
+  ariaLabel
+}) => {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [canLeft, setCanLeft] = useState(false);
+  const [canRight, setCanRight] = useState(false);
+  const dragRef = useRef<{ down: boolean; startX: number; scrollLeft: number; dragged: boolean }>({
+    down: false,
+    startX: 0,
+    scrollLeft: 0,
+    dragged: false
+  });
+
+  const updateScrollBounds = useCallback(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    setCanLeft(el.scrollLeft > 4);
+    setCanRight(maxScroll - el.scrollLeft > 4);
+  }, []);
+
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    updateScrollBounds();
+    const t = window.setTimeout(updateScrollBounds, 180);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateScrollBounds) : null;
+    ro?.observe(el);
+    window.addEventListener("resize", updateScrollBounds);
+    return () => {
+      window.clearTimeout(t);
+      ro?.disconnect();
+      window.removeEventListener("resize", updateScrollBounds);
+    };
+  }, [updateScrollBounds, children]);
+
+  const nudge = (dir: -1 | 1) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const step = Math.max(160, Math.round(el.clientWidth * 0.65));
+    el.scrollBy({ left: dir * step, behavior: "smooth" });
+  };
+
+  return (
+    <div
+      className={`kin-hscroll-rail kin-hscroll-rail--${tone} ${canLeft ? "can-left" : ""} ${canRight ? "can-right" : ""} ${className}`.trim()}
+    >
+      {canLeft && (
+        <button
+          type="button"
+          className="kin-hscroll-btn prev"
+          aria-label="Scroll left"
+          onClick={() => nudge(-1)}
+        >
+          ‹
+        </button>
+      )}
+      <div
+        ref={trackRef}
+        role={role}
+        aria-label={ariaLabel}
+        className={`kin-hscroll-track ${trackClassName}`.trim()}
+        onScroll={updateScrollBounds}
+        onMouseDown={(e) => {
+          if (e.button !== 0 || !trackRef.current) return;
+          dragRef.current = {
+            down: true,
+            startX: e.clientX,
+            scrollLeft: trackRef.current.scrollLeft,
+            dragged: false
+          };
+        }}
+        onMouseMove={(e) => {
+          if (!dragRef.current.down || !trackRef.current) return;
+          const dx = e.clientX - dragRef.current.startX;
+          if (Math.abs(dx) > 6) {
+            dragRef.current.dragged = true;
+            trackRef.current.scrollLeft = dragRef.current.scrollLeft - dx;
+          }
+        }}
+        onMouseUp={() => {
+          const wasDragged = dragRef.current.dragged;
+          dragRef.current.down = false;
+          if (wasDragged) {
+            window.setTimeout(() => {
+              dragRef.current.dragged = false;
+            }, 40);
+          }
+        }}
+        onMouseLeave={() => {
+          dragRef.current.down = false;
+          dragRef.current.dragged = false;
+        }}
+        onClickCapture={(e) => {
+          if (dragRef.current.dragged) {
+            e.preventDefault();
+            e.stopPropagation();
+            dragRef.current.dragged = false;
+          }
+        }}
+      >
+        {children}
+      </div>
+      {canRight && (
+        <button
+          type="button"
+          className="kin-hscroll-btn next"
+          aria-label="Scroll right"
+          onClick={() => nudge(1)}
+        >
+          ›
+        </button>
+      )}
+    </div>
+  );
+};

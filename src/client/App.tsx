@@ -20,7 +20,8 @@ import {
   SmoothPhoto,
   SwipeBottomSheet,
   FacebookPhotoLightbox,
-  CardPhotoCarousel
+  CardPhotoCarousel,
+  HorizontalScrollRail
 } from "./MobileUiKit";
 
 declare const L: any;
@@ -931,6 +932,7 @@ export const App: React.FC = () => {
   const [unlockedInlineMap, setUnlockedInlineMap] = useState<"hero" | "catalogue" | "detail" | null>(null);
   const [showcasePaused, setShowcasePaused] = useState<boolean>(false);
   const showcaseTouchRef = useRef<{ x: number; y: number } | null>(null);
+  const showcaseSwipedRef = useRef<boolean>(false);
   const expandDeckTouchRef = useRef<{ x: number; y: number } | null>(null);
   const expandMarkersLayerRef = useRef<any>(null);
   const [expandMapZoom, setExpandMapZoom] = useState<number>(13);
@@ -3852,7 +3854,12 @@ export const App: React.FC = () => {
                   </button>
                 </form>
 
-                <div className="kin-quick-pills">
+                <HorizontalScrollRail
+                  tone="dark"
+                  className="kin-quick-pills-rail"
+                  trackClassName="kin-quick-pills"
+                  ariaLabel={tx("Lọc nhanh theo loại hình", "Quick property filters")}
+                >
                   {[
                     { label: tx("Giá tốt ≤16tr", "Budget ≤$650", "平价房源", "Недорого", "가성비 월세", "格安物件"), slug: "/property/can-ho-gia-re" },
                     { label: tx("Có hồ bơi", "With Pool", "带泳池", "С бассейном", "수영장", "プール付"), slug: "/property/can-ho-co-ho-boi" },
@@ -3880,20 +3887,29 @@ export const App: React.FC = () => {
                       {p.label}
                     </button>
                   ))}
-                </div>
+                </HorizontalScrollRail>
               </div>
 
               {/* HERO INTERACTIVE SHOWCASE WIDGET — HARMONIOUS WARM PALETTE + IN-MAP PREVIEW CARD */}
               {activeShowcaseApt && (
                 <div className="showcase-shell">
                   <div className={`showcase-main ${showcaseMode === "photo" ? "mode-photo-only" : ""}`}>
-                    {/* Left / Top Half: Gentle Auto-Slide Photo Carousel + Frosted Glass Caption + Touch Swipe */}
+                    {/* Left / Top Half: Tap Anywhere to Open Details + Gentle Auto-Slide + Touch Swipe */}
                     <div
                       className="showcase-photo-side"
+                      style={{ cursor: "pointer" }}
+                      onClick={() => {
+                        if (showcaseSwipedRef.current) {
+                          showcaseSwipedRef.current = false;
+                          return;
+                        }
+                        openApartmentDetailModal(activeShowcaseApt);
+                      }}
                       onMouseEnter={() => setShowcasePaused(true)}
                       onMouseLeave={() => setShowcasePaused(false)}
                       onTouchStart={(e) => {
                         setShowcasePaused(true);
+                        showcaseSwipedRef.current = false;
                         const touch = e.touches[0];
                         if (touch) showcaseTouchRef.current = { x: touch.clientX, y: touch.clientY };
                       }}
@@ -3905,11 +3921,15 @@ export const App: React.FC = () => {
                           const dx = touch.clientX - start.x;
                           const dy = touch.clientY - start.y;
                           if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                            showcaseSwipedRef.current = true;
                             if (dx < 0) {
                               setShowcaseAptCode((showcaseUnits[activeShowcaseAptIdx + 1] || showcaseUnits[0])?.code);
                             } else {
                               setShowcaseAptCode(showcaseUnits.at(activeShowcaseAptIdx - 1)?.code);
                             }
+                            window.setTimeout(() => {
+                              showcaseSwipedRef.current = false;
+                            }, 280);
                           }
                         }
                         window.setTimeout(() => setShowcasePaused(false), 6500);
@@ -3926,19 +3946,25 @@ export const App: React.FC = () => {
                         fallbackStyle={{ position: "absolute", inset: 0 }}
                       />
 
-                      <div className="showcase-top-bar">
+                      <div className="showcase-top-bar" onClick={(e) => e.stopPropagation()}>
                         <div className="mode-toggle-pill">
                           <button
                             type="button"
                             className={showcaseMode === "photo" ? "active" : ""}
-                            onClick={() => setShowcaseMode("photo")}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowcaseMode("photo");
+                            }}
                           >
                             {tx("Ảnh", "Photo", "照片", "Фото", "사진", "写真")}
                           </button>
                           <button
                             type="button"
                             className={showcaseMode === "split" ? "active" : ""}
-                            onClick={() => setShowcaseMode("split")}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowcaseMode("split");
+                            }}
                           >
                             <IconMap size={13} /> {tx("Ảnh + bản đồ", "Photo + Map", "照片 + 地图", "Фото + карта", "사진 + 지도", "写真＋地図")}
                           </button>
@@ -3953,7 +3979,8 @@ export const App: React.FC = () => {
                         type="button"
                         className="showcase-arrow-btn prev"
                         aria-label="Previous apartment"
-                        onClick={() => {
+                        onClick={(e) => {
+                          e.stopPropagation();
                           setShowcasePaused(true);
                           setShowcaseAptCode(showcaseUnits.at(activeShowcaseAptIdx - 1)?.code);
                           window.setTimeout(() => setShowcasePaused(false), 6500);
@@ -3965,7 +3992,8 @@ export const App: React.FC = () => {
                         type="button"
                         className="showcase-arrow-btn next"
                         aria-label="Next apartment"
-                        onClick={() => {
+                        onClick={(e) => {
+                          e.stopPropagation();
                           setShowcasePaused(true);
                           setShowcaseAptCode((showcaseUnits[activeShowcaseAptIdx + 1] || showcaseUnits[0])?.code);
                           window.setTimeout(() => setShowcasePaused(false), 6500);
@@ -4984,8 +5012,14 @@ export const App: React.FC = () => {
               )}
             </div>
 
-            {/* Architectural Segmented Product Category Bar */}
-            <div className="kin-category-bar" role="tablist" aria-label="Danh mục bất động sản">
+            {/* Architectural Segmented Product Category Bar with Smooth Edge Fade & Scroll Arrows */}
+            <HorizontalScrollRail
+              tone="light"
+              className="kin-category-bar-rail"
+              trackClassName="kin-category-bar"
+              role="tablist"
+              ariaLabel="Danh mục bất động sản"
+            >
               {categoryMenuItems.map((catItem) => (
                 <button
                   key={catItem.key}
@@ -5000,7 +5034,7 @@ export const App: React.FC = () => {
                   <span className="kin-cat-pill__count">{propTypeCounts[catItem.key] ?? 0}</span>
                 </button>
               ))}
-            </div>
+            </HorizontalScrollRail>
 
             <div className="kin-cat-filter-shell">
               {/* Compact Mobile 1-Row Search + Filter Toggle + Map Bar */}
@@ -5166,25 +5200,25 @@ export const App: React.FC = () => {
                 </div>
               </div>
 
-              {/* Tourist & Local Hotspot Quick Filter Row */}
-              <div style={{ marginTop: "0.85rem", paddingTop: "0.75rem", borderTop: "1px solid var(--border-light)" }}>
-                <div style={{ fontSize: "0.71rem", fontWeight: 800, color: "var(--accent-bronze-dark)", letterSpacing: "0.07em", textTransform: "uppercase", marginBottom: "0.45rem" }}>
+              {/* Tourist & Local Hotspot Quick Filter Row (Clean Horizontal Scroll Rail + Edge Fade) */}
+              <div className="kin-cat-landmarks-strip">
+                <div className="kin-cat-landmarks-label">
                   {tx(
-                    "📍 GẦN ĐỊA ĐIỂM NỔI BẬT (DÀNH CHO KHÁCH DU LỊCH & NGƯỜI MỚI ĐẾN ĐÀ NẴNG)",
-                    "📍 NEAR POPULAR DA NANG LANDMARKS & HOTSPOTS",
-                    "📍 按岘港热门地标与海滩快速筛选",
-                    "📍 ПОИСК РЯДОМ С ПОПУЛЯРНЫМИ МЕСТАМИ ДАНАНГА",
-                    "📍 다낭 인기 명소·해변 근처로 빠른 찾기",
-                    "📍 ダナンの人気スポット・ビーチ周辺から探す"
+                    "📍 Gần địa điểm nổi bật",
+                    "📍 Near popular landmarks",
+                    "📍 热门地标附近",
+                    "📍 Рядом с локациями",
+                    "📍 인기 명소·해변 근처",
+                    "📍 人気スポット周辺"
                   )}
                 </div>
-                <div className="chips-track">
+                <HorizontalScrollRail tone="light" trackClassName="kin-landmarks-track">
                   <button
                     type="button"
                     className={`filter-chip-btn ${landmarkFilter === "all" ? "active" : ""}`}
                     onClick={() => setLandmarkFilter("all")}
                   >
-                    {tx("Mọi địa điểm", "All Hotspots", "全部地标", "Все локации", "모든 명소", "すべてのスポット")}
+                    {tx("Mọi địa điểm", "All Hotspots", "全部地标", "Все локации", "모든 명소", "すべて")}
                   </button>
                   {LANDMARK_HOTSPOTS.map((spot) => {
                     const cnt = landmarkCounts[spot.slug] || 0;
@@ -5208,8 +5242,51 @@ export const App: React.FC = () => {
                       </button>
                     );
                   })}
-                </div>
+                </HorizontalScrollRail>
               </div>
+
+              {/* Active Filter Summary Chips on Mobile (Instant 1-Tap Clear Without Opening Sheet) */}
+              {(area !== "all" || bedrooms !== "all" || maxPrice !== "0" || tag !== "all" || sort !== "featured") && (
+                <div className="kin-mobile-active-filters">
+                  {area !== "all" && (
+                    <button type="button" className="kin-active-filter-chip" onClick={() => setArea("all")}>
+                      <span>{trArea(area)}</span><span>×</span>
+                    </button>
+                  )}
+                  {bedrooms !== "all" && (
+                    <button type="button" className="kin-active-filter-chip" onClick={() => setBedrooms("all")}>
+                      <span>{bedrooms === "1" ? tx("Studio/1PN", "Studio/1BR") : `${bedrooms}${tx("PN", "BR")}${Number(bedrooms) >= 3 ? "+" : ""}`}</span><span>×</span>
+                    </button>
+                  )}
+                  {maxPrice !== "0" && (
+                    <button type="button" className="kin-active-filter-chip" onClick={() => setMaxPrice("0")}>
+                      <span>{maxPrice.startsWith("vnd:") ? `≤ ${maxPrice.slice(4)}tr` : `≤ $${maxPrice}`}</span><span>×</span>
+                    </button>
+                  )}
+                  {tag !== "all" && (
+                    <button type="button" className="kin-active-filter-chip" onClick={() => setTag("all")}>
+                      <span>{trTag(tag)}</span><span>×</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="kin-active-filter-clear"
+                    onClick={() => {
+                      setQuery("");
+                      setPropCategory("all");
+                      setArea("all");
+                      setLandmarkFilter("all");
+                      setSearchedLandmarkPin(null);
+                      setBedrooms("all");
+                      setMaxPrice("0");
+                      setTag("all");
+                      setSort("featured");
+                    }}
+                  >
+                    {tx("Xóa lọc", "Clear", "清除", "Сброс", "초기화", "クリア")}
+                  </button>
+                </div>
+              )}
 
               <div className={`kin-cat-filter-footer ${mobileFilterOpen ? "is-open" : ""}`}>
                 <span className="kin-mobile-criteria-label">
@@ -5258,12 +5335,188 @@ export const App: React.FC = () => {
                 </div>
               </div>
 
-              {mobileFilterOpen && (
-                <div className="kin-mobile-filter-drawer-actions" style={{ display: "none" }}>
+              {/* Native Airbnb / Shopee Mobile Filter Bottom Sheet (1-Tap Pill Grids — Zero Inline Wall) */}
+              <SwipeBottomSheet
+                open={Boolean(mobileFilterOpen && isTouchMobileViewport())}
+                onClose={() => setMobileFilterOpen(false)}
+                sheetClassName="kin-booking-modal kin-filter-sheet"
+                ariaLabel={tx("Bộ lọc bất động sản", "Residence Filters")}
+                showHandle={true}
+              >
+                <div className="kin-dialog-topbar">
+                  <div className="kin-dialog-meta">
+                    <span className="kin-dialog-code-pill">{tx("BỘ LỌC", "FILTERS", "筛选", "ФИЛЬТР", "필터", "絞込")}</span>
+                    <span className="kin-dialog-loc-text">
+                      {filteredApartments.length} {tx("bất động sản phù hợp", "matching residences", "套匹配房源", "объектов", "개 매물", "件該当")}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="kin-dialog-close-btn"
+                    onClick={() => setMobileFilterOpen(false)}
+                    aria-label="Close filters"
+                  >
+                    <span>{tx("Đóng", "Close", "关闭", "Закрыть", "닫기", "閉じる")}</span>
+                    <span className="kin-dialog-close-icon">✕</span>
+                  </button>
+                </div>
+
+                <div className="kin-filter-sheet__scroll">
+                  {/* 1. Core Districts */}
+                  <div className="kin-filter-group">
+                    <div className="kin-filter-group__title">{tx("Quận / Khu vực", "District", "行政区域", "Район", "구역 선택", "エリア")}</div>
+                    <div className="kin-filter-pill-grid-2">
+                      {[
+                        { value: "all", label: tx("Tất cả quận", "All Districts", "全部区域", "Все районы", "전체 구역", "全エリア"), cnt: apartments.length },
+                        { value: "Ngũ Hành Sơn", label: trArea("Ngũ Hành Sơn"), cnt: countUnitsForArea("Ngũ Hành Sơn") },
+                        { value: "Sơn Trà", label: trArea("Sơn Trà"), cnt: countUnitsForArea("Sơn Trà") },
+                        { value: "Hải Châu", label: trArea("Hải Châu"), cnt: countUnitsForArea("Hải Châu") },
+                        { value: "Thanh Khê", label: trArea("Thanh Khê"), cnt: countUnitsForArea("Thanh Khê") },
+                        { value: "Liên Chiểu", label: trArea("Liên Chiểu"), cnt: countUnitsForArea("Liên Chiểu") },
+                        { value: "Hòa Xuân", label: trArea("Hòa Xuân"), cnt: countUnitsForArea("Hòa Xuân") }
+                      ].map((d) => (
+                        <button
+                          key={d.value}
+                          type="button"
+                          className={`kin-filter-choice-pill ${area === d.value ? "active" : ""}`}
+                          onClick={() => setArea(d.value)}
+                        >
+                          <span>{d.label}</span>
+                          <span className="kin-filter-choice-cnt">{d.cnt}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 2. Bedrooms */}
+                  <div className="kin-filter-group">
+                    <div className="kin-filter-group__title">{tx("Số phòng ngủ", "Bedrooms", "卧室数量", "Спальни", "침실 수", "寝室数")}</div>
+                    <div className="kin-filter-pill-wrap">
+                      {[
+                        { value: "all", label: tx("Tất cả", "Any", "不限", "Все", "전체", "すべて") },
+                        { value: "1", label: tx("Studio / 1PN", "Studio / 1BR", "单间/1卧", "1 сп.", "원룸/1룸", "1LDK") },
+                        { value: "2", label: tx("2PN", "2BR", "2卧", "2 сп.", "2룸", "2LDK") },
+                        { value: "3", label: tx("3PN+", "3BR+", "3卧+", "3+ сп.", "3룸+", "3LDK+") },
+                        { value: "4", label: tx("4PN+ / Villa", "4BR+ / Villa", "4卧/别墅", "4+ / Вилла", "4룸+/빌라", "4LDK+") }
+                      ].map((b) => (
+                        <button
+                          key={b.value}
+                          type="button"
+                          className={`kin-filter-choice-pill ${bedrooms === b.value ? "active" : ""}`}
+                          onClick={() => setBedrooms(b.value)}
+                        >
+                          {b.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 3. Max Budget */}
+                  <div className="kin-filter-group">
+                    <div className="kin-filter-group__title">{tx("Ngân sách tối đa / tháng", "Max Monthly Budget", "最高月租预算", "Макс. бюджет / мес", "최대 월세 예산", "上限ご予算 / 月")}</div>
+                    <div className="kin-filter-pill-wrap">
+                      {(currency === "VND"
+                        ? [
+                            { value: "0", label: tx("Mọi giá", "Any", "不限", "Любая", "전체", "すべて") },
+                            { value: "vnd:15", label: "≤ 15tr ₫" },
+                            { value: "vnd:20", label: "≤ 20tr ₫" },
+                            { value: "vnd:30", label: "≤ 30tr ₫" },
+                            { value: "vnd:50", label: "≤ 50tr ₫" }
+                          ]
+                        : [
+                            { value: "0", label: tx("Mọi giá", "Any", "不限", "Любая", "전체", "すべて") },
+                            { value: "650", label: "≤ $650" },
+                            { value: "1000", label: "≤ $1,000" },
+                            { value: "1500", label: "≤ $1,500" },
+                            { value: "2500", label: "≤ $2,500" }
+                          ]
+                      ).map((p) => (
+                        <button
+                          key={p.value}
+                          type="button"
+                          className={`kin-filter-choice-pill ${maxPrice === p.value ? "active" : ""}`}
+                          onClick={() => setMaxPrice(p.value)}
+                        >
+                          {p.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 4. Popular Landmarks */}
+                  <div className="kin-filter-group">
+                    <div className="kin-filter-group__title">{tx("Gần địa điểm nổi bật", "Near Landmarks", "热门地标附近", "Рядом с локациями", "인기 명소 근처", "人気スポット周辺")}</div>
+                    <div className="kin-filter-pill-wrap">
+                      <button
+                        type="button"
+                        className={`kin-filter-choice-pill ${landmarkFilter === "all" ? "active" : ""}`}
+                        onClick={() => setLandmarkFilter("all")}
+                      >
+                        {tx("Mọi địa điểm", "All", "全部", "Все", "전체", "すべて")}
+                      </button>
+                      {LANDMARK_HOTSPOTS.map((spot) => {
+                        const cnt = landmarkCounts[spot.slug] || 0;
+                        const active = landmarkFilter === spot.slug;
+                        return (
+                          <button
+                            key={`ms-lm-${spot.slug}`}
+                            type="button"
+                            className={`kin-filter-choice-pill ${active ? "active" : ""}`}
+                            onClick={() => setLandmarkFilter(active ? "all" : spot.slug)}
+                          >
+                            <span>{spot.short}</span>
+                            <span className="kin-filter-choice-cnt">{cnt}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* 5. Amenities & Criteria */}
+                  <div className="kin-filter-group">
+                    <div className="kin-filter-group__title">{tx("Tiện ích & Tiêu chí", "Amenities & Criteria", "设施与条件", "Удобства", "편의시설 & 조건", "こだわり条件")}</div>
+                    <div className="kin-filter-pill-wrap">
+                      {["all", "Gần biển", "Hồ bơi", "View sông Hàn", "Bàn làm việc", "Điện EVN", "Thú cưng"].map((tChip) => (
+                        <button
+                          key={`ms-tag-${tChip}`}
+                          type="button"
+                          className={`kin-filter-choice-pill ${tag === tChip ? "active" : ""}`}
+                          onClick={() => setTag(tChip)}
+                        >
+                          {tChip === "all" ? tx("Tất cả", "All", "全部", "Все", "전체", "すべて") : trTag(tChip)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 6. Sort By */}
+                  <div className="kin-filter-group" style={{ marginBottom: 0 }}>
+                    <div className="kin-filter-group__title">{tx("Sắp xếp theo", "Sort By", "排序方式", "Сортировка", "정렬 기준", "並び替え")}</div>
+                    <div className="kin-filter-pill-grid-2">
+                      {[
+                        { value: "featured", label: tx("Nổi bật nhất", "Featured", "精选推荐", "Рекомендуемые", "추천순", "おすすめ順") },
+                        { value: "price-asc", label: tx("Giá thấp → cao", "Price: Low → High", "价格从低到高", "Сначала дешевле", "낮은 가격순", "安い順") },
+                        { value: "price-desc", label: tx("Giá cao → thấp", "Price: High → Low", "价格从高到低", "Сначала дороже", "높은 가격순", "高い順") },
+                        { value: "size-desc", label: tx("Diện tích lớn nhất", "Largest Size", "面积最大", "По площади", "넓은 면적순", "広い順") }
+                      ].map((s) => (
+                        <button
+                          key={s.value}
+                          type="button"
+                          className={`kin-filter-choice-pill ${sort === s.value ? "active" : ""}`}
+                          onClick={() => setSort(s.value as any)}
+                        >
+                          {s.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="kin-filter-sheet__footer">
                   <button
                     type="button"
                     className="btn-luxe btn-luxe--outline"
-                    style={{ flex: 1, padding: "0.56rem 0.8rem", fontSize: "0.8rem" }}
+                    style={{ flex: 1, minHeight: "46px" }}
                     onClick={() => {
                       setQuery("");
                       setPropCategory("all");
@@ -5281,13 +5534,13 @@ export const App: React.FC = () => {
                   <button
                     type="button"
                     className="btn-luxe btn-luxe--navy"
-                    style={{ flex: 2, padding: "0.56rem 0.9rem", fontSize: "0.8rem" }}
+                    style={{ flex: 2, minHeight: "46px" }}
                     onClick={() => setMobileFilterOpen(false)}
                   >
                     {tx(`Xem ${filteredApartments.length} bất động sản`, `Show ${filteredApartments.length} residences`, `查看 ${filteredApartments.length} 套房源`, `Показать (${filteredApartments.length})`, `${filteredApartments.length}개 매물 보기`, `${filteredApartments.length}件を表示`)}
                   </button>
                 </div>
-              )}
+              </SwipeBottomSheet>
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "7fr 5fr", gap: "1.75rem", alignItems: "start" }} className="catalogue-split-grid">
