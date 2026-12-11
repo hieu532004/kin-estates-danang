@@ -987,6 +987,15 @@ export const App: React.FC = () => {
   // Home Section 01 & 02 State
   const [homeChipFilter, setHomeChipFilter] = useState<string>("all");
   const [activeDistrictIdx, setActiveDistrictIdx] = useState<number>(0);
+  const [districtPaused, setDistrictPaused] = useState<boolean>(false);
+  const districtTrackRef = useRef<HTMLDivElement>(null);
+  const districtDragRef = useRef<{ down: boolean; startX: number; scrollLeft: number; dragged: boolean }>({
+    down: false,
+    startX: 0,
+    scrollLeft: 0,
+    dragged: false
+  });
+  const districtResumeTimerRef = useRef<number | null>(null);
   const [rhythmTab, setRhythmTab] = useState<"morning" | "day" | "evening">("morning");
   const [compareLeftIdx, setCompareLeftIdx] = useState<string>("0");
   const [compareRightIdx, setCompareRightIdx] = useState<string>("3");
@@ -3696,6 +3705,205 @@ export const App: React.FC = () => {
   ];
 
   const activeDistrict = neighborhoods[activeDistrictIdx] || neighborhoods[0];
+
+  const pauseDistrictTemporarily = (resumeAfterMs = 7500) => {
+    setDistrictPaused(true);
+    if (districtResumeTimerRef.current) {
+      window.clearTimeout(districtResumeTimerRef.current);
+      districtResumeTimerRef.current = null;
+    }
+    if (resumeAfterMs > 0) {
+      districtResumeTimerRef.current = window.setTimeout(() => {
+        setDistrictPaused(false);
+        districtResumeTimerRef.current = null;
+      }, resumeAfterMs);
+    }
+  };
+
+  const stepDistrict = (delta: number) => {
+    if (!neighborhoods.length) return;
+    pauseDistrictTemporarily(8000);
+    setActiveDistrictIdx((prev) => (prev + delta + neighborhoods.length) % neighborhoods.length);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (districtResumeTimerRef.current) window.clearTimeout(districtResumeTimerRef.current);
+    };
+  }, []);
+
+  // Preload all 6 district backdrop photos when viewing Homepage or /areas for 0ms crossfade
+  useEffect(() => {
+    if (route !== "/" && route !== "/areas") return;
+    return preloadPhotoUrls(AREA_IMAGES, { immediateCount: 3, priority: "auto", staggerMs: 140 });
+  }, [route]);
+
+  // Smooth 4.2s auto-slide across the 6 Core Da Nang Districts (pauses on touch/hover/hidden tab)
+  useEffect(() => {
+    if ((route !== "/" && route !== "/areas") || neighborhoods.length <= 1 || districtPaused) return;
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (prefersReduced) return;
+
+    const timer = window.setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      setActiveDistrictIdx((prev) => (prev + 1) % neighborhoods.length);
+    }, 4200);
+    return () => window.clearInterval(timer);
+  }, [route, neighborhoods.length, districtPaused]);
+
+  // Glide the horizontal district rail smoothly to center the active card (horizontal-only: zero vertical page jump)
+  useEffect(() => {
+    if (route !== "/" && route !== "/areas") return;
+    const track = districtTrackRef.current;
+    if (!track || track.scrollWidth <= track.clientWidth + 8) return;
+    const cards = track.querySelectorAll<HTMLElement>(".district-tab-btn");
+    const activeBtn = cards[activeDistrictIdx];
+    if (!activeBtn) return;
+    const targetLeft = Math.max(
+      0,
+      Math.min(
+        track.scrollWidth - track.clientWidth,
+        activeBtn.offsetLeft - (track.clientWidth - activeBtn.offsetWidth) / 2
+      )
+    );
+    track.scrollTo({ left: targetLeft, behavior: "smooth" });
+  }, [activeDistrictIdx, route]);
+
+  const renderDistrictTabRail = () => (
+    <div
+      className={`district-carousel-shell ${districtPaused ? "is-paused" : ""}`}
+      onMouseEnter={() => {
+        if (districtResumeTimerRef.current) {
+          window.clearTimeout(districtResumeTimerRef.current);
+          districtResumeTimerRef.current = null;
+        }
+        setDistrictPaused(true);
+      }}
+      onMouseLeave={() => setDistrictPaused(false)}
+    >
+      <div
+        ref={districtTrackRef}
+        className="district-tab-list"
+        onTouchStart={() => pauseDistrictTemporarily(8000)}
+        onMouseDown={(e) => {
+          if (e.button !== 0 || !districtTrackRef.current) return;
+          if (districtTrackRef.current.scrollWidth <= districtTrackRef.current.clientWidth + 8) return;
+          districtDragRef.current = {
+            down: true,
+            startX: e.clientX,
+            scrollLeft: districtTrackRef.current.scrollLeft,
+            dragged: false
+          };
+          pauseDistrictTemporarily(8000);
+        }}
+        onMouseMove={(e) => {
+          if (!districtDragRef.current.down || !districtTrackRef.current) return;
+          const dx = e.clientX - districtDragRef.current.startX;
+          if (Math.abs(dx) > 6) {
+            districtDragRef.current.dragged = true;
+            districtTrackRef.current.scrollLeft = districtDragRef.current.scrollLeft - dx;
+          }
+        }}
+        onMouseUp={() => {
+          const wasDragged = districtDragRef.current.dragged;
+          districtDragRef.current.down = false;
+          if (wasDragged) {
+            window.setTimeout(() => {
+              districtDragRef.current.dragged = false;
+            }, 40);
+          }
+        }}
+        onMouseLeave={() => {
+          districtDragRef.current.down = false;
+          districtDragRef.current.dragged = false;
+        }}
+        onClickCapture={(e) => {
+          if (districtDragRef.current.dragged) {
+            e.preventDefault();
+            e.stopPropagation();
+            districtDragRef.current.dragged = false;
+          }
+        }}
+      >
+        {neighborhoods.map((n, idx) => {
+          const liveCnt = countUnitsForArea(n.name);
+          const isAct = idx === activeDistrictIdx;
+          return (
+            <button
+              key={n.id}
+              type="button"
+              className={`district-tab-btn ${isAct ? "active" : ""}`}
+              aria-pressed={isAct}
+              onClick={() => {
+                pauseDistrictTemporarily(8000);
+                setActiveDistrictIdx(idx);
+              }}
+            >
+              <div style={{ minWidth: 0, width: "100%" }}>
+                <div className="district-tab-eyebrow">
+                  0{idx + 1} · {trField(n.rentRangeUsd)}
+                </div>
+                <div className="district-tab-title">
+                  {trArea(n.name)}
+                </div>
+                <div className="district-tab-sub">{trField(n.subtitle)}</div>
+              </div>
+              <span className="district-tab-count">
+                {liveCnt > 0
+                  ? `${liveCnt} ${tx("BĐS", "units", "套", "объектов", "호실", "件")}`
+                  : tx("Đặt tìm", "Curated", "定制", "Подбор", "맞춤추천", "ご紹介")}
+              </span>
+              {isAct && (
+                <span key={`dprog-${idx}`} className="district-tab-progress" aria-hidden="true" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="district-carousel-controls" aria-label={tx("Điều khiển chuyển khu vực", "District slide controls")}>
+        <div className="district-carousel-dots">
+          {neighborhoods.map((n, idx) => (
+            <button
+              key={`ddot-${n.id}`}
+              type="button"
+              className={`district-carousel-dot ${idx === activeDistrictIdx ? "is-active" : ""}`}
+              aria-label={trArea(n.name)}
+              aria-current={idx === activeDistrictIdx ? "true" : undefined}
+              onClick={() => {
+                pauseDistrictTemporarily(8000);
+                setActiveDistrictIdx(idx);
+              }}
+            />
+          ))}
+        </div>
+        <div className="district-carousel-arrows">
+          <button
+            type="button"
+            className="district-carousel-arrow"
+            aria-label={tx("Khu vực trước", "Previous district")}
+            onClick={() => stepDistrict(-1)}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="district-carousel-arrow"
+            aria-label={tx("Khu vực tiếp theo", "Next district")}
+            onClick={() => stepDistrict(1)}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
   const compLeft = neighborhoods[Number(compareLeftIdx)] || neighborhoods[0];
   const compRight = neighborhoods[Number(compareRightIdx)] || neighborhoods[3] || neighborhoods[1];
 
@@ -4656,44 +4864,18 @@ export const App: React.FC = () => {
 
             {activeDistrict && (
               <div className="district-explorer-grid">
-                <div className="district-tab-list">
-                  {neighborhoods.map((n, idx) => {
-                    const liveCnt = countUnitsForArea(n.name);
-                    return (
-                      <button
-                        key={n.id}
-                        type="button"
-                        className={`district-tab-btn ${idx === activeDistrictIdx ? "active" : ""}`}
-                        onClick={() => setActiveDistrictIdx(idx)}
-                      >
-                        <div>
-                          <div className="district-tab-eyebrow">
-                            0{idx + 1} · {trField(n.rentRangeUsd)}
-                          </div>
-                          <div className="district-tab-title">
-                            {trArea(n.name)}
-                          </div>
-                          <div className="district-tab-sub">{trField(n.subtitle)}</div>
-                        </div>
-                        <span className="district-tab-count">
-                          {liveCnt > 0
-                            ? `${liveCnt} ${tx("BĐS", "units", "套", "объектов", "호실", "件")}`
-                            : tx("Đặt tìm", "Curated", "定制", "Подбор", "맞춤추천", "ご紹介")}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                {renderDistrictTabRail()}
 
                 <div className="district-detail-card">
-                  <div style={{ minHeight: "320px", overflow: "hidden" }}>
+                  <div className="district-detail-photo-stage">
                     <img
+                      key={`dimg-${activeDistrictIdx}`}
+                      className="district-detail-photo-img"
                       src={AREA_IMAGES[activeDistrictIdx % AREA_IMAGES.length]}
                       alt={activeDistrict.name}
-                      style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
                     />
                   </div>
-                  <div style={{ padding: "2rem", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+                  <div key={`dcopy-${activeDistrictIdx}`} className="district-detail-copy-stage" style={{ padding: "2rem", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
                     <div>
                       <span className="eyebrow-badge">0{activeDistrictIdx + 1} · {trArea(activeDistrict.name)}</span>
                       <h3 style={{ fontFamily: "var(--font-serif)", fontSize: "1.85rem", marginBottom: "0.65rem" }}>
@@ -6784,36 +6966,9 @@ export const App: React.FC = () => {
 
             {activeDistrict && (
               <div className="district-explorer-grid" style={{ marginBottom: "3rem" }}>
-                <div className="district-tab-list">
-                  {neighborhoods.map((n, idx) => {
-                    const liveCnt = countUnitsForArea(n.name);
-                    return (
-                      <button
-                        key={n.id}
-                        type="button"
-                        className={`district-tab-btn ${idx === activeDistrictIdx ? "active" : ""}`}
-                        onClick={() => setActiveDistrictIdx(idx)}
-                      >
-                        <div>
-                          <div className="district-tab-eyebrow">
-                            0{idx + 1} · {trField(n.rentRangeUsd)}
-                          </div>
-                          <div className="district-tab-title">
-                            {trArea(n.name)}
-                          </div>
-                          <div className="district-tab-sub">{trField(n.subtitle)}</div>
-                        </div>
-                        <span className="district-tab-count">
-                          {liveCnt > 0
-                            ? `${liveCnt} ${tx("BĐS", "units", "套", "объектов", "호실", "件")}`
-                            : tx("Đặt tìm", "Curated", "定制", "Подбор", "맞춤추천", "ご紹介")}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                {renderDistrictTabRail()}
 
-                <div className="kin-surface-card">
+                <div key={`areas-copy-${activeDistrictIdx}`} className="kin-surface-card district-detail-copy-stage">
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.85rem", marginBottom: "1rem" }}>
                     <div>
                       <span className="eyebrow-badge">{tx("KHU VỰC", "DISTRICT", "街区", "РАЙОН", "지역", "エリア")} 0{activeDistrictIdx + 1}</span>
