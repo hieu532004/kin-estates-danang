@@ -718,12 +718,41 @@ app.post("/api/telegram/webhook", async (req, res) => {
   }
 });
 
-function sendTelegramPhoto(res, photo) {
-  res.set({
+// Bounded in-memory LRU cache for immutable SHA-256 photo bytes inside warm serverless instances
+const PHOTO_BYTES_CACHE_MAX = 40;
+const photoBytesCache = new Map();
+
+async function getCachedTelegramPhoto(mediaId) {
+  if (!MEDIA_ID.test(mediaId)) return null;
+  if (photoBytesCache.has(mediaId)) {
+    const cached = photoBytesCache.get(mediaId);
+    // Refresh LRU recency
+    photoBytesCache.delete(mediaId);
+    photoBytesCache.set(mediaId, cached);
+    return cached;
+  }
+  const photo = await getStoredTelegramPhoto(mediaId);
+  if (photo && photo.bytes && photo.bytes.length <= 1.5 * 1024 * 1024) {
+    if (photoBytesCache.size >= PHOTO_BYTES_CACHE_MAX) {
+      const oldestKey = photoBytesCache.keys().next().value;
+      if (oldestKey) photoBytesCache.delete(oldestKey);
+    }
+    photoBytesCache.set(mediaId, photo);
+  }
+  return photo;
+}
+
+function sendTelegramPhoto(res, photo, mediaId = "") {
+  const headers = {
     "Content-Type": photo.contentType,
+    "Content-Length": String(photo.bytes.length),
     "X-Content-Type-Options": "nosniff",
     "Cache-Control": "public, max-age=0, must-revalidate"
-  });
+  };
+  if (mediaId) {
+    headers.ETag = `"kin-raw-${mediaId.slice(0, 24)}"`;
+  }
+  res.set(headers);
   return res.send(photo.bytes);
 }
 
@@ -736,10 +765,17 @@ app.get("/api/telegram/media/:mediaId", async (req, res) => {
   if (!MEDIA_ID.test(mediaId)) return photoUnavailable(res);
   try {
     const mediaUrl = `/api/telegram/media/${mediaId}`;
-    const allowed = (await db.hasPublicApartmentPhoto([mediaUrl])) || (await db.hasPublicSiteMedia([mediaUrl]));
-    if (!allowed) return photoUnavailable(res);
-    const photo = await getStoredTelegramPhoto(mediaId);
-    return photo ? sendTelegramPhoto(res, photo) : photoUnavailable(res);
+    const [inApt, photo] = await Promise.all([
+      db.hasPublicApartmentPhoto([mediaUrl]),
+      getCachedTelegramPhoto(mediaId)
+    ]);
+    const allowed = inApt || (await db.hasPublicSiteMedia([mediaUrl]));
+    if (!allowed || !photo) return photoUnavailable(res);
+    const etag = `"kin-raw-${mediaId.slice(0, 24)}"`;
+    if (req.headers["if-none-match"] === etag) {
+      return res.set({ ETag: etag, "Cache-Control": "public, max-age=0, must-revalidate" }).status(304).end();
+    }
+    return sendTelegramPhoto(res, photo, mediaId);
   } catch {
     return photoUnavailable(res, 503);
   }
@@ -757,23 +793,31 @@ app.get("/photos/:seoFilename", async (req, res) => {
       await db.ensureMongoConnection();
     }
     const mediaUrl = `/api/telegram/media/${mediaId}`;
-    const allowed = (await db.hasPublicApartmentPhoto([mediaUrl])) || (await db.hasPublicSiteMedia([mediaUrl]));
-    if (!allowed) return photoUnavailable(res);
+    const [inApt, photo] = await Promise.all([
+      db.hasPublicApartmentPhoto([mediaUrl]),
+      getCachedTelegramPhoto(mediaId)
+    ]);
+    const allowed = inApt || (await db.hasPublicSiteMedia([mediaUrl]));
+    if (!allowed || !photo) return photoUnavailable(res);
     const etag = `"kin-img-${mediaId.slice(0, 24)}"`;
+    const cdnHeaders = {
+      "ETag": etag,
+      "Cache-Control": "public, max-age=86400, s-maxage=2592000, stale-while-revalidate=31536000",
+      "CDN-Cache-Control": "public, max-age=2592000, stale-while-revalidate=31536000",
+      "Vercel-CDN-Cache-Control": "public, max-age=2592000, stale-while-revalidate=31536000"
+    };
     if (req.headers["if-none-match"] === etag) {
-      return res.status(304).end();
+      return res.set(cdnHeaders).status(304).end();
     }
-    const photo = await getStoredTelegramPhoto(mediaId);
-    if (!photo) return photoUnavailable(res);
     const ext = photo.contentType === "image/png" ? "png" : photo.contentType === "image/webp" ? "webp" : "jpg";
     const safeDownloadName = rawName.replace(/[^a-zA-Z0-9._-]/g, "-").replace(/\.(?:jpe?g|png|webp)$/i, "") + `.${ext}`;
     res.set({
       "Content-Type": photo.contentType,
+      "Content-Length": String(photo.bytes.length),
       "Content-Disposition": `inline; filename="${safeDownloadName}"`,
       "X-Content-Type-Options": "nosniff",
       "X-Robots-Tag": "index, max-image-preview:large",
-      "ETag": etag,
-      "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400"
+      ...cdnHeaders
     });
     return res.send(photo.bytes);
   } catch {
@@ -1509,6 +1553,7 @@ app.delete("/api/studio/media/:mediaId", requireAdmin, async (req, res) => {
       }
     }
     await db.removeSiteMediaUrl(targetUrl);
+    photoBytesCache.delete(mediaId);
     await deleteStoredTelegramPhoto(mediaId);
     res.json({ ok: true, deletedId: mediaId });
   } catch (err) {

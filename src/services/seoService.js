@@ -1028,6 +1028,32 @@ function buildPageSeoHead({ origin, pathname, lang = "vi", apartment = null, apa
     ? "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
     : "noindex, follow";
 
+  // Preload hero / lead apartment photos in SSR <head> so browser fetches them at ms 0 in parallel with bundle.js
+  const toRelativePreloadHref = (absUrl) => {
+    const s = String(absUrl || "").trim();
+    if (!s) return "";
+    if (s.startsWith(origin)) return s.slice(origin.length) || "/";
+    return s;
+  };
+  const preloadImageTags = [];
+  if (apartment && Array.isArray(apartment.images) && apartment.images.length > 0) {
+    apartment.images.slice(0, 2).forEach((rawImg, idx) => {
+      const href = toRelativePreloadHref(buildSeoPhotoUrl(origin, rawImg, apartment, idx));
+      if (href && href.startsWith("/photos/")) {
+        preloadImageTags.push(
+          `<link rel="preload" as="image"${idx === 0 ? ' fetchpriority="high"' : ""} href="${escapeHtml(href)}" />`
+        );
+      }
+    });
+  } else if (cleanPath === "/" || cleanPath === "/apartments") {
+    const leadHref = toRelativePreloadHref(ogImage);
+    if (leadHref && leadHref.startsWith("/photos/")) {
+      preloadImageTags.push(
+        `<link rel="preload" as="image" fetchpriority="high" href="${escapeHtml(leadHref)}" />`
+      );
+    }
+  }
+
   const seoBlock = [
     `<title>${escapeHtml(title)}</title>`,
     `<meta name="description" content="${escapeHtml(description)}" />`,
@@ -1040,6 +1066,7 @@ function buildPageSeoHead({ origin, pathname, lang = "vi", apartment = null, apa
     `<meta name="ICBM" content="16.0544, 108.2022" />`,
     `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`,
     `<link rel="alternate" type="application/rss+xml" title="KIN Estates Đà Nẵng — Kho BĐS Mới Nhất" href="${escapeHtml(origin)}/rss.xml" />`,
+    ...preloadImageTags,
     ...(shouldIndex ? [buildHreflangLinks(origin, cleanPath, allowedHreflangLangs)] : []),
     `<meta property="og:type" content="${ogType}" />`,
     `<meta property="og:site_name" content="KIN Estates Đà Nẵng" />`,

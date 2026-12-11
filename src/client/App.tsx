@@ -22,7 +22,8 @@ import {
   FacebookPhotoLightbox,
   CardPhotoCarousel,
   HorizontalScrollRail,
-  PaginationBar
+  PaginationBar,
+  preloadPhotoUrls
 } from "./MobileUiKit";
 
 declare const L: any;
@@ -256,6 +257,7 @@ type ApartmentPhotoProps = Pick<React.ImgHTMLAttributes<HTMLImageElement>, "src"
   alt: string;
   unavailableText: string;
   fallbackStyle?: React.CSSProperties;
+  keepPrevious?: boolean;
 };
 
 function ApartmentPhoto(props: ApartmentPhotoProps) {
@@ -3261,23 +3263,62 @@ export const App: React.FC = () => {
     setFullscreenPhotoOpen(false);
   }, [detailRouteCode, Boolean(activePhotoSource)]);
 
-  // Preload adjacent apartment detail photos so swiping inline or fullscreen has 0ms lag
+  // Preload ALL apartment detail photos in smart priority order so swiping or clicking thumbs has 0ms lag
   useEffect(() => {
     if (!currentDetailApt || detailPhotos.length <= 1) return;
-    const indices = [
-      (activePhotoIdx + 1) % detailPhotos.length,
-      (activePhotoIdx - 1 + detailPhotos.length) % detailPhotos.length,
-      (activePhotoIdx + 2) % detailPhotos.length
+    const len = detailPhotos.length;
+    const priorityIndices = [
+      activePhotoIdx,
+      (activePhotoIdx + 1) % len,
+      (activePhotoIdx - 1 + len) % len,
+      (activePhotoIdx + 2) % len,
+      (activePhotoIdx + 3) % len
     ];
-    indices.forEach((i) => {
-      const url = toSeoPhotoSrc(detailPhotos[i], currentDetailApt, i);
-      if (url) {
-        const img = new Image();
-        img.decoding = "async";
-        img.src = url;
-      }
-    });
+    const orderedUrls = [
+      ...priorityIndices.map((i) => toSeoPhotoSrc(detailPhotos[i], currentDetailApt, i)),
+      ...detailPhotos.map((img, i) => toSeoPhotoSrc(img, currentDetailApt, i))
+    ];
+    return preloadPhotoUrls(orderedUrls, { immediateCount: 4, priority: "high", staggerMs: 85 });
   }, [currentDetailApt?.code, activePhotoIdx, detailPhotos.length]);
+
+  // Preload adjacent homepage showcase slides (+1..+5 and -1..-2) so sliding/clicking > swaps in 0ms
+  useEffect(() => {
+    if (route !== "/" || showcaseUnits.length <= 1) return;
+    const len = showcaseUnits.length;
+    const offsets = [1, 2, -1, 3, 4, -2, 5];
+    const urls = offsets.map((off) => {
+      const unit = showcaseUnits[(activeShowcaseAptIdx + off + len) % len];
+      return unit ? toSeoPhotoSrc(unit.images?.[0], unit, 0) : undefined;
+    });
+    return preloadPhotoUrls(urls, { immediateCount: 3, priority: "high", staggerMs: 110 });
+  }, [route, activeShowcaseAptIdx, showcaseUnits]);
+
+  // Idle-preload cover photos of the NEXT page on /apartments and / so tapping Page 2 renders instantly
+  useEffect(() => {
+    if (route === "/" && safeHomePage < homeTotalPages) {
+      const nextSlice = homeCatalogueUnits.slice(safeHomePage * homePageSize, safeHomePage * homePageSize + 4);
+      const t = window.setTimeout(() => {
+        preloadPhotoUrls(nextSlice.map((a) => toSeoPhotoSrc(a.images?.[0], a, 0)), {
+          immediateCount: 2,
+          priority: "low",
+          staggerMs: 150
+        });
+      }, 900);
+      return () => window.clearTimeout(t);
+    }
+    if (isCatalogueRoute && safeCataloguePage < catalogueTotalPages) {
+      const nextSlice = filteredApartments.slice(safeCataloguePage * cataloguePageSize, safeCataloguePage * cataloguePageSize + 4);
+      const t = window.setTimeout(() => {
+        preloadPhotoUrls(nextSlice.map((a) => toSeoPhotoSrc(a.images?.[0], a, 0)), {
+          immediateCount: 2,
+          priority: "low",
+          staggerMs: 150
+        });
+      }, 850);
+      return () => window.clearTimeout(t);
+    }
+    return undefined;
+  }, [route, isCatalogueRoute, safeHomePage, homeTotalPages, homeCatalogueUnits, homePageSize, safeCataloguePage, catalogueTotalPages, filteredApartments, cataloguePageSize]);
 
   useEffect(() => {
     setUnlockedInlineMap(null);
@@ -3357,6 +3398,8 @@ export const App: React.FC = () => {
 
   // Navigating to Dedicated Single Apartment Detail Page (/apartments/:code)
   const openApartmentDetailModal = (apt: Apartment) => {
+    const leadPhotos = (apt.images || []).slice(0, 4).map((img, i) => toSeoPhotoSrc(img, apt, i));
+    preloadPhotoUrls(leadPhotos, { immediateCount: 4, priority: "high", staggerMs: 45 });
     setPhotoSelection(undefined);
     setBookingFeedback("");
     setExpandMapOpen(false);
@@ -3472,7 +3515,7 @@ export const App: React.FC = () => {
     }).catch(() => {});
   };
 
-  const renderApartmentCard = (apt: Apartment) => {
+  const renderApartmentCard = (apt: Apartment, cardIndex = 99) => {
     const title = getLocalized(apt.title);
     const isSaved = savedCodes.includes(apt.code);
     const isRented = apt.status === "Rented";
@@ -3480,6 +3523,9 @@ export const App: React.FC = () => {
     const isPinnedTop = Boolean(apt.isPinned) && !isRented;
     const isHouseOrVilla = apt.propertyType === "house" || apt.propertyType === "villa";
     const cardPhotos = (apt.images || []).slice(0, 6).map((img, i) => toSeoPhotoSrc(img, apt, i));
+    const warmAptPhotos = () => {
+      preloadPhotoUrls(cardPhotos.slice(0, 3), { immediateCount: 2, priority: "high", staggerMs: 70 });
+    };
     const proxHint = getProximityHintText(apt);
     const cleanAddress = apt.address && !/^https?:\/\//i.test(apt.address.trim()) ? getAptField(apt, "address") : "";
     const statusLabel = isRented
@@ -3490,12 +3536,19 @@ export const App: React.FC = () => {
     const sizeVal = apt.sizeM2 != null ? `${apt.sizeM2} m²` : apt.landAreaM2 != null ? `${apt.landAreaM2} m²` : null;
 
     return (
-      <article key={apt.code} className="apt-modern-card">
+      <article
+        key={apt.code}
+        className="apt-modern-card"
+        onMouseEnter={warmAptPhotos}
+        onTouchStart={warmAptPhotos}
+      >
         <div>
           <CardPhotoCarousel
             photos={cardPhotos}
             alt={`${title} — ${trArea(apt.areaName)}, Đà Nẵng (${formatPrice(apt)}) | KIN Estates`}
             unavailableText={photoUnavailable}
+            eager={cardIndex < 3}
+            priority={cardIndex === 0 ? "high" : undefined}
             onOpenDetail={() => openApartmentDetailModal(apt)}
           >
             <div className="apt-modern-card__top-badges">
@@ -3957,15 +4010,16 @@ export const App: React.FC = () => {
               <video
                 ref={heroVideoRef}
                 id="hero-bg-video"
-                autoPlay
+                autoPlay={!fbIsMobile}
                 muted
                 loop
                 playsInline
-                preload="auto"
-                poster="https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1920&q=85"
+                preload={fbIsMobile ? "none" : "metadata"}
+                poster="https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1200&q=75"
               >
-                <source src="/videos/hero-danang.webm" type="video/webm" />
-                <source src="https://upload.wikimedia.org/wikipedia/commons/0/0f/BLM_drone_training_%2834216006294%29.webm" type="video/webm" />
+                {!fbIsMobile && (
+                  <source src="https://upload.wikimedia.org/wikipedia/commons/0/0f/BLM_drone_training_%2834216006294%29.webm" type="video/webm" />
+                )}
               </video>
               <div className="hero-video-mist-overlay" />
             </div>
@@ -4087,12 +4141,12 @@ export const App: React.FC = () => {
                       }}
                     >
                       <ApartmentPhoto
-                        key={activeShowcaseApt.code}
                         className="showcase-photo-stage-img"
                         src={toSeoPhotoSrc(activeShowcaseApt.images?.[0], activeShowcaseApt, 0)}
                         alt={`${getLocalized(activeShowcaseApt.title)} — ${trArea(activeShowcaseApt.areaName)}, Đà Nẵng (${formatPrice(activeShowcaseApt)}) | KIN Estates`}
                         fetchPriority="high"
                         loading="eager"
+                        keepPrevious={true}
                         unavailableText={photoUnavailable}
                         fallbackStyle={{ position: "absolute", inset: 0 }}
                       />
@@ -6094,6 +6148,8 @@ export const App: React.FC = () => {
                   src={toSeoPhotoSrc(activePhotoSource, currentDetailApt, activePhotoIdx)}
                   alt={`${getLocalized(currentDetailApt.title)} — ${trArea(currentDetailApt.areaName)}, Đà Nẵng (#${activePhotoIdx + 1}) | KIN Estates`}
                   fetchPriority="high"
+                  loading="eager"
+                  keepPrevious={true}
                   unavailableText={photoUnavailable}
                   fallbackStyle={fillPhotoSlot}
                   onClick={() => setFullscreenPhotoOpen(true)}
@@ -6156,7 +6212,8 @@ export const App: React.FC = () => {
                       <ApartmentPhoto
                         src={toSeoPhotoSrc(img, currentDetailApt, i)}
                         alt={`${getLocalized(currentDetailApt.title)} — #${i + 1}`}
-                        loading="lazy"
+                        loading={i < 6 ? "eager" : "lazy"}
+                        fetchPriority={i < 4 ? "high" : "auto"}
                         unavailableText={photoUnavailable} fallbackStyle={fillPhotoSlot}
                       />
                     </button>

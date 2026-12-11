@@ -2,8 +2,110 @@ import React, { useEffect, useRef, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 
 /* ============================================================================
-   1. SMOOTH IMAGE WITH SHIMMER SKELETON & FALLBACK RECOVERY
+   1. INSTANT RAM PHOTO PRELOADER + ZERO-FLASH SMOOTH PHOTO
    ============================================================================ */
+const decodedPhotoCache = new Set<string>();
+const failedPhotoCache = new Set<string>();
+const inFlightPhotoPreloads = new Map<string, Promise<boolean>>();
+const hotBitmapRefs = new Map<string, HTMLImageElement>();
+const HOT_BITMAP_MAX = 96;
+
+function retainDecodedBitmap(url: string, img?: HTMLImageElement) {
+  decodedPhotoCache.add(url);
+  failedPhotoCache.delete(url);
+  if (img) {
+    if (hotBitmapRefs.has(url)) hotBitmapRefs.delete(url);
+    hotBitmapRefs.set(url, img);
+    if (hotBitmapRefs.size > HOT_BITMAP_MAX) {
+      const oldest = hotBitmapRefs.keys().next().value;
+      if (oldest) hotBitmapRefs.delete(oldest);
+    }
+  }
+}
+
+export function isPhotoReadyInMemory(url?: string): boolean {
+  const clean = url?.trim();
+  return Boolean(clean && decodedPhotoCache.has(clean));
+}
+
+export function preloadPhoto(url?: string, priority: "high" | "auto" | "low" = "auto"): Promise<boolean> {
+  const clean = url?.trim();
+  if (!clean || typeof window === "undefined") return Promise.resolve(false);
+  if (decodedPhotoCache.has(clean)) return Promise.resolve(true);
+  if (inFlightPhotoPreloads.has(clean)) return inFlightPhotoPreloads.get(clean)!;
+
+  const task = new Promise<boolean>((resolve) => {
+    const img = new Image();
+    img.decoding = "async";
+    if (priority !== "auto") {
+      try {
+        (img as any).fetchPriority = priority;
+      } catch {
+        // Ignore browsers without fetchPriority property
+      }
+    }
+    const finishOk = () => {
+      retainDecodedBitmap(clean, img);
+      inFlightPhotoPreloads.delete(clean);
+      resolve(true);
+    };
+    const finishFail = () => {
+      inFlightPhotoPreloads.delete(clean);
+      resolve(false);
+    };
+    img.onload = () => {
+      if (typeof img.decode === "function") {
+        img.decode().then(finishOk).catch(finishOk);
+      } else {
+        finishOk();
+      }
+    };
+    img.onerror = finishFail;
+    img.src = clean;
+    if (img.complete && img.naturalWidth > 0) {
+      finishOk();
+    }
+  });
+
+  inFlightPhotoPreloads.set(clean, task);
+  return task;
+}
+
+export function preloadPhotoUrls(
+  urls: Array<string | undefined | null>,
+  opts?: { immediateCount?: number; priority?: "high" | "auto" | "low"; staggerMs?: number }
+): () => void {
+  const unique: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of urls) {
+    const clean = raw?.trim();
+    if (!clean || seen.has(clean) || decodedPhotoCache.has(clean)) continue;
+    seen.add(clean);
+    unique.push(clean);
+  }
+  if (!unique.length || typeof window === "undefined") return () => {};
+
+  const immediateCount = opts?.immediateCount ?? 3;
+  const priority = opts?.priority ?? "auto";
+  const staggerMs = opts?.staggerMs ?? 120;
+  const timers: number[] = [];
+
+  unique.slice(0, immediateCount).forEach((u, idx) => {
+    void preloadPhoto(u, idx === 0 ? priority : "auto");
+  });
+
+  unique.slice(immediateCount).forEach((u, idx) => {
+    const t = window.setTimeout(() => {
+      void preloadPhoto(u, "low");
+    }, staggerMs * (idx + 1));
+    timers.push(t);
+  });
+
+  return () => {
+    timers.forEach((t) => window.clearTimeout(t));
+  };
+}
+
 export type SmoothPhotoProps = Pick<
   React.ImgHTMLAttributes<HTMLImageElement>,
   "src" | "className" | "loading" | "style" | "onClick" | "fetchPriority" | "draggable"
@@ -11,6 +113,7 @@ export type SmoothPhotoProps = Pick<
   alt: string;
   unavailableText: string;
   fallbackStyle?: React.CSSProperties;
+  keepPrevious?: boolean;
 };
 
 export const SmoothPhoto: React.FC<SmoothPhotoProps> = ({
@@ -18,14 +121,20 @@ export const SmoothPhoto: React.FC<SmoothPhotoProps> = ({
   alt,
   unavailableText,
   fallbackStyle,
+  keepPrevious = false,
   className,
   style,
   loading,
+  fetchPriority,
   ...imageProps
 }) => {
   const [useFallbackRaw, setUseFallbackRaw] = useState(false);
   const [failedSource, setFailedSource] = useState<string>();
-  const [loadedSrc, setLoadedSrc] = useState<string>();
+  const [loadedSrc, setLoadedSrc] = useState<string | undefined>(() => {
+    const initial = src?.trim();
+    return initial && decodedPhotoCache.has(initial) ? initial : undefined;
+  });
+  const [stagedSrc, setStagedSrc] = useState<string | undefined>(() => src?.trim());
   const imgRef = useRef<HTMLImageElement>(null);
 
   const rawTrimmed = src?.trim();
@@ -35,30 +144,74 @@ export const SmoothPhoto: React.FC<SmoothPhotoProps> = ({
 
   useEffect(() => {
     setUseFallbackRaw(false);
-    if (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0 && activeSource) {
-      setLoadedSrc(activeSource);
+    setFailedSource(undefined);
+    if (!rawTrimmed) return;
+    if (decodedPhotoCache.has(rawTrimmed)) {
+      setLoadedSrc(rawTrimmed);
+      setStagedSrc(rawTrimmed);
+      return;
     }
-  }, [rawTrimmed]);
+    if (!keepPrevious || !stagedSrc || failedPhotoCache.has(stagedSrc)) {
+      setStagedSrc(rawTrimmed);
+      return;
+    }
+    let cancelled = false;
+    void preloadPhoto(rawTrimmed, fetchPriority === "high" ? "high" : "auto").then((ok) => {
+      if (cancelled) return;
+      if (ok) {
+        setLoadedSrc(rawTrimmed);
+        setStagedSrc(rawTrimmed);
+      } else if (rawFallbackUrl) {
+        setUseFallbackRaw(true);
+        setStagedSrc(rawFallbackUrl);
+      } else {
+        setStagedSrc(rawTrimmed);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [rawTrimmed, keepPrevious, fetchPriority, rawFallbackUrl]);
 
-  if (activeSource && activeSource !== failedSource) {
-    const isLoaded = loadedSrc === activeSource;
+  const effectiveSource = keepPrevious
+    ? (activeSource && decodedPhotoCache.has(activeSource) ? activeSource : (stagedSrc || activeSource))
+    : activeSource;
+
+  useEffect(() => {
+    if (effectiveSource && decodedPhotoCache.has(effectiveSource)) {
+      setLoadedSrc(effectiveSource);
+      return;
+    }
+    if (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0 && effectiveSource) {
+      retainDecodedBitmap(effectiveSource, imgRef.current);
+      setLoadedSrc(effectiveSource);
+    }
+  }, [effectiveSource]);
+
+  if (effectiveSource && effectiveSource !== failedSource) {
+    const isLoaded = loadedSrc === effectiveSource || decodedPhotoCache.has(effectiveSource);
     return (
       <img
         ref={imgRef}
         {...imageProps}
-        key={activeSource}
-        src={activeSource}
+        src={effectiveSource}
         alt={alt}
         loading={loading}
+        fetchPriority={fetchPriority}
         decoding="async"
         className={`${className || ""} kin-smooth-img ${isLoaded ? "is-loaded" : ""}`.trim()}
         style={style}
-        onLoad={() => setLoadedSrc(activeSource)}
+        onLoad={(e) => {
+          retainDecodedBitmap(effectiveSource, e.currentTarget);
+          setLoadedSrc(effectiveSource);
+        }}
         onError={() => {
-          if (!useFallbackRaw && rawFallbackUrl && activeSource !== rawFallbackUrl) {
+          failedPhotoCache.add(effectiveSource);
+          if (!useFallbackRaw && rawFallbackUrl && effectiveSource !== rawFallbackUrl) {
             setUseFallbackRaw(true);
+            setStagedSrc(rawFallbackUrl);
           } else {
-            setFailedSource(activeSource);
+            setFailedSource(effectiveSource);
           }
         }}
       />
@@ -394,22 +547,16 @@ export const FacebookPhotoLightbox: React.FC<FacebookPhotoLightboxProps> = ({
     if (open) setClosing(false);
   }, [activeIndex, open]);
 
-  // Preload adjacent photos for 0ms instant swiping
+  // Preload adjacent & remaining photos into decoded RAM cache for 0ms instant swiping
   useEffect(() => {
     if (!open || photos.length <= 1) return;
-    const toPreload = [
-      (activeIndex + 1) % photos.length,
-      (activeIndex - 1 + photos.length) % photos.length,
-      (activeIndex + 2) % photos.length
+    const ordered = [
+      photos[(activeIndex + 1) % photos.length],
+      photos[(activeIndex - 1 + photos.length) % photos.length],
+      photos[(activeIndex + 2) % photos.length],
+      ...photos
     ];
-    toPreload.forEach((idx) => {
-      const url = photos[idx];
-      if (url) {
-        const img = new Image();
-        img.decoding = "async";
-        img.src = url;
-      }
-    });
+    return preloadPhotoUrls(ordered, { immediateCount: 3, priority: "high", staggerMs: 90 });
   }, [open, activeIndex, photos]);
 
   // Auto-center active thumbnail
@@ -670,6 +817,8 @@ export const FacebookPhotoLightbox: React.FC<FacebookPhotoLightboxProps> = ({
             src={photos[activeIndex]}
             alt={`${title} - ${activeIndex + 1}`}
             fetchPriority="high"
+            loading="eager"
+            keepPrevious={true}
             draggable={false}
             unavailableText={unavailableText}
             fallbackStyle={{ width: "min(85vw, 560px)", aspectRatio: "16 / 10", borderRadius: "14px" }}
@@ -707,7 +856,7 @@ export const FacebookPhotoLightbox: React.FC<FacebookPhotoLightboxProps> = ({
                 <SmoothPhoto
                   src={img}
                   alt={`${title} #${i + 1}`}
-                  loading="lazy"
+                  loading="eager"
                   unavailableText={unavailableText}
                   fallbackStyle={{ width: "100%", height: "100%" }}
                 />
@@ -732,6 +881,8 @@ export interface CardPhotoCarouselProps {
   alt: string;
   unavailableText: string;
   onOpenDetail: () => void;
+  eager?: boolean;
+  priority?: "high" | "auto" | "low";
   children?: React.ReactNode;
 }
 
@@ -740,6 +891,8 @@ export const CardPhotoCarousel: React.FC<CardPhotoCarouselProps> = ({
   alt,
   unavailableText,
   onOpenDetail,
+  eager = false,
+  priority,
   children
 }) => {
   const validPhotos = photos.length ? photos : [""];
@@ -755,11 +908,9 @@ export const CardPhotoCarousel: React.FC<CardPhotoCarouselProps> = ({
   const preloadNext = (cur: number) => {
     if (validPhotos.length <= 1) return;
     const nextUrl = validPhotos[(cur + 1) % validPhotos.length];
-    if (nextUrl) {
-      const im = new Image();
-      im.decoding = "async";
-      im.src = nextUrl;
-    }
+    const next2Url = validPhotos.length > 2 ? validPhotos[(cur + 2) % validPhotos.length] : undefined;
+    if (nextUrl) void preloadPhoto(nextUrl, "high");
+    if (next2Url) void preloadPhoto(next2Url, "auto");
   };
 
   const stepPhoto = (delta: number, e?: React.MouseEvent) => {
@@ -773,6 +924,7 @@ export const CardPhotoCarousel: React.FC<CardPhotoCarouselProps> = ({
   return (
     <div
       className="apt-modern-card__media"
+      onMouseEnter={() => preloadNext(idx)}
       onClick={() => {
         if (touchRef.current.moved) {
           touchRef.current.moved = false;
@@ -781,8 +933,8 @@ export const CardPhotoCarousel: React.FC<CardPhotoCarouselProps> = ({
         onOpenDetail();
       }}
       onTouchStart={(e) => {
-        if (validPhotos.length <= 1 || e.touches.length !== 1) return;
         preloadNext(idx);
+        if (validPhotos.length <= 1 || e.touches.length !== 1) return;
         touchRef.current = {
           x: e.touches[0].clientX,
           y: e.touches[0].clientY,
@@ -815,7 +967,9 @@ export const CardPhotoCarousel: React.FC<CardPhotoCarouselProps> = ({
       <SmoothPhoto
         src={validPhotos[idx] || validPhotos[0]}
         alt={alt}
-        loading="lazy"
+        loading={eager ? "eager" : "lazy"}
+        fetchPriority={priority}
+        keepPrevious={true}
         unavailableText={unavailableText}
         fallbackStyle={{ width: "100%", height: "100%", display: "grid", placeItems: "center" }}
       />
