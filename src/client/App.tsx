@@ -3738,18 +3738,13 @@ export const App: React.FC = () => {
     return preloadPhotoUrls(AREA_IMAGES, { immediateCount: 3, priority: "auto", staggerMs: 140 });
   }, [route]);
 
-  // Smooth 4.2s auto-slide across the 6 Core Da Nang Districts (pauses on touch/hover/hidden tab)
+  // Smooth 3.4s auto-slide across the 6 Core Da Nang Districts (pauses gently on touch/mouse hover)
   useEffect(() => {
     if ((route !== "/" && route !== "/areas") || neighborhoods.length <= 1 || districtPaused) return;
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-    if (prefersReduced) return;
-
     const timer = window.setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
       setActiveDistrictIdx((prev) => (prev + 1) % neighborhoods.length);
-    }, 4200);
+    }, 3400);
     return () => window.clearInterval(timer);
   }, [route, neighborhoods.length, districtPaused]);
 
@@ -3774,14 +3769,18 @@ export const App: React.FC = () => {
   const renderDistrictTabRail = () => (
     <div
       className={`district-carousel-shell ${districtPaused ? "is-paused" : ""}`}
-      onMouseEnter={() => {
+      onPointerEnter={(e) => {
+        if (e.pointerType !== "mouse") return;
         if (districtResumeTimerRef.current) {
           window.clearTimeout(districtResumeTimerRef.current);
           districtResumeTimerRef.current = null;
         }
         setDistrictPaused(true);
       }}
-      onMouseLeave={() => setDistrictPaused(false)}
+      onPointerLeave={(e) => {
+        if (e.pointerType !== "mouse") return;
+        setDistrictPaused(false);
+      }}
     >
       <div
         ref={districtTrackRef}
