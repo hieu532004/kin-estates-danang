@@ -1197,11 +1197,11 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
 
   const safePage = Math.min(Math.max(1, currentPage), totalPages);
   const tokens = buildPaginationTokens(safePage, totalPages);
+  const shownUpTo = Math.min(totalItems, safePage * Math.max(1, pageSize));
+  const progressPct = totalItems > 0 ? Math.max(8, Math.min(100, Math.round((shownUpTo / totalItems) * 100))) : 0;
 
   return (
     <nav className={`kin-pagination-wrap ${className}`.trim()} aria-label={ariaLabel}>
-      <div className="kin-pagination-meta">{summaryLabel}</div>
-
       {totalPages > 1 && (
         <div className="kin-pagination-controls" role="group" aria-label={ariaLabel}>
           <button
@@ -1211,15 +1211,16 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
             aria-label={prevLabel}
             onClick={() => onPageChange(safePage - 1)}
           >
-            <span aria-hidden="true">‹</span>
-            <span className="kin-page-btn__nav-text">{prevLabel}</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
           </button>
 
           <div className="kin-pagination-numbers">
             {tokens.map((tok) =>
               typeof tok === "string" ? (
                 <span key={tok} className="kin-page-ellipsis" aria-hidden="true">
-                  …
+                  ···
                 </span>
               ) : (
                 <button
@@ -1245,9 +1246,19 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
             aria-label={nextLabel}
             onClick={() => onPageChange(safePage + 1)}
           >
-            <span className="kin-page-btn__nav-text">{nextLabel}</span>
-            <span aria-hidden="true">›</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
           </button>
+        </div>
+      )}
+
+      {totalPages > 1 && (
+        <div className="kin-pagination-progress-stack">
+          <div className="kin-pagination-track" aria-hidden="true">
+            <span className="kin-pagination-track__fill" style={{ width: `${progressPct}%` }} />
+          </div>
+          <div className="kin-pagination-meta">{summaryLabel}</div>
         </div>
       )}
 

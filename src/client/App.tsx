@@ -2626,14 +2626,14 @@ export const App: React.FC = () => {
     setHomePage(1);
   }, [homeChipFilter]);
 
-  const formatPageRange = (start: number, end: number, total: number, page: number, totalPages: number) =>
+  const formatPageRange = (start: number, end: number, total: number, _page: number, _totalPages: number) =>
     tx(
-      `Hiển thị ${start}–${end} / ${total} bất động sản · Trang ${page} / ${totalPages}`,
-      `Showing ${start}–${end} of ${total} residences · Page ${page} of ${totalPages}`,
-      `显示第 ${start}–${end} 套，共 ${total} 套房源 · 第 ${page} / ${totalPages} 页`,
-      `Показано ${start}–${end} из ${total} объектов · Стр. ${page} / ${totalPages}`,
-      `${total}개 중 ${start}–${end} 표시 · ${page} / ${totalPages} 페이지`,
-      `${total}件中 ${start}–${end}件を表示 · ${page} / ${totalPages}ページ`
+      `${start}–${end} / ${total} bất động sản`,
+      `${start}–${end} of ${total} residences`,
+      `第 ${start}–${end} 套 / 共 ${total} 套`,
+      `${start}–${end} из ${total} объектов`,
+      `${start}–${end} / 총 ${total}개 매물`,
+      `${start}–${end} / 全 ${total}件`
     );
 
   const pagePrevLabel = tx("Trước", "Prev", "上一页", "Назад", "이전", "前へ");
@@ -4617,16 +4617,16 @@ export const App: React.FC = () => {
               extraAction={
                 <button
                   type="button"
-                  className="btn-luxe btn-luxe--outline"
+                  className="btn-luxe btn-luxe--navy"
                   onClick={() => navigate("/apartments")}
                 >
                   {tx(
-                    `Mở toàn bộ kho ${apartments.length} BĐS & Bản đồ →`,
-                    `Open Full ${apartments.length} Residences & Map →`,
-                    `打开全部 ${apartments.length} 套房源与地图 →`,
-                    `Все ${apartments.length} объектов и карта →`,
-                    `전체 ${apartments.length}개 매물 & 지도 열기 →`,
-                    `全 ${apartments.length} 件の一覧と地図を見る →`
+                    `Khám phá toàn bộ ${apartments.length} BĐS & Bản đồ →`,
+                    `Explore All ${apartments.length} Residences & Map →`,
+                    `探索全部 ${apartments.length} 套房源与地图 →`,
+                    `Смотреть все ${apartments.length} объектов и карту →`,
+                    `전체 ${apartments.length}개 매물 & 지도 탐색 →`,
+                    `全 ${apartments.length} 件の物件と地図を見る →`
                   )}
                 </button>
               }
@@ -5810,6 +5810,9 @@ export const App: React.FC = () => {
                           >
                             ‹
                           </button>
+                          <span className="kin-catalog-range-bar__pill">
+                            {safeCataloguePage}/{catalogueTotalPages}
+                          </span>
                           <button
                             type="button"
                             className="kin-catalog-mini-nav"
